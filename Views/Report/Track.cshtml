@@ -1,0 +1,76 @@
+@model Responde.Models.TrackReportViewModel
+@{
+    ViewData["Title"] = "Track a report";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/track.css" asp-append-version="true" />
+}
+
+<div class="container track">
+    <section class="track-panel">
+        <p class="track__eyebrow">Track a report</p>
+        <h1 class="track__title">Check your report status</h1>
+        <p class="track__lead">Enter the reference code you received after submitting your report.</p>
+
+        <form method="get" asp-controller="Report" asp-action="Track" class="track-form">
+            <input name="code" value="@Model.Code" class="input" placeholder="RSP-XXXXXX"
+                   autocomplete="off" autocapitalize="characters" spellcheck="false"
+                   aria-label="Reference code" />
+            <button type="submit" class="btn btn-teal">Track</button>
+        </form>
+
+        @if (Model.Error is not null)
+        {
+            <div class="form-alert track__alert" role="alert">@Model.Error</div>
+        }
+
+        @if (Model.Result is { } r)
+        {
+            var info = TrackReportViewModel.Describe(r.Status);
+
+            <div class="result">
+                <div class="result__head">
+                    <div>
+                        <span class="result__label">Reference code</span>
+                        <span class="result__code">@r.ReferenceCode</span>
+                    </div>
+                    <span class="badge @info.BadgeClass">@info.Label</span>
+                </div>
+
+                <p class="result__desc">@info.Description</p>
+
+                @if (info.Step >= 0)
+                {
+                    <ol class="stepper" aria-label="Report progress">
+                        @for (var i = 0; i < TrackReportViewModel.StepLabels.Length; i++)
+                        {
+                            var isResolved = info.Step == 4;
+                            var cls = (i < info.Step || (isResolved && i == 4)) ? "is-done"
+                                    : (i == info.Step) ? "is-current" : "";
+                            <li class="stepper__step @cls" @(cls == "is-current" ? "aria-current=step" : "")>
+                                <span class="stepper__dot"></span>
+                                <span class="stepper__label">@TrackReportViewModel.StepLabels[i]</span>
+                            </li>
+                        }
+                    </ol>
+                }
+
+                <dl class="result__meta">
+                    <div><dt>Type of emergency</dt><dd>@r.EmergencyType</dd></div>
+                    <div><dt>Submitted</dt><dd>@TrackedReport.FormatPh(r.CreatedAt)</dd></div>
+                    <div><dt>Last updated</dt><dd>@TrackedReport.FormatPh(r.UpdatedAt ?? r.CreatedAt)</dd></div>
+                </dl>
+
+                <div class="result__actions">
+                    <a class="btn btn-outline" asp-controller="Report" asp-action="Track" asp-route-code="@r.ReferenceCode">Refresh status</a>
+                    <a class="btn btn-outline" asp-controller="Home" asp-action="Index">Report another emergency</a>
+                </div>
+
+                <p class="result__note">
+                    If someone is in immediate danger and you haven’t been contacted, call 911.
+                </p>
+            </div>
+        }
+    </section>
+</div>
