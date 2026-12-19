@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Responde.Models;
 
 namespace Responde.Data;
 
-public class AppDbContext : DbContext
+public class AppDbContext : IdentityDbContext<IdentityUser<Guid>, IdentityRole<Guid>, Guid>
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
@@ -48,7 +50,11 @@ public class AppDbContext : DbContext
             e.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
             e.HasOne(x => x.Team).WithMany(t => t.Members)
-                .HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Restrict);
+                .HasForeignKey(x => x.TeamId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<IdentityUser<Guid>>().WithOne()
+                .HasForeignKey<UserProfile>(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         // ---- EmergencyReports ----

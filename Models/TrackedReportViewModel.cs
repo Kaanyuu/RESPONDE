@@ -4,7 +4,7 @@ namespace Responde.Models;
 
 public readonly record struct PublicStatusInfo(string Label, string Description, string BadgeClass, int Step);
 
-// Only the fields the public is allowed to see. No location, description, contact or team details.
+// Fields that the public are allowed to see about a report.
 public class TrackedReport
 {
     public string ReferenceCode { get; set; } = string.Empty;
@@ -14,7 +14,7 @@ public class TrackedReport
     public DateTime? UpdatedAt { get; set; }
 
 
-    // Format to PH time zone for display to the public. The DB stores UTC.
+    // Format to PH time zone for display to the public. Supabase stores UTC.
     public static string FormatPh(DateTime utc)
     {
         var ph = new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToOffset(TimeSpan.FromHours(8));
@@ -28,10 +28,8 @@ public class TrackReportViewModel
     public string? Error { get; set; }
     public TrackedReport? Result { get; set; }
 
-
-    // Labels of the progress bar, in order (Step index 0..4)
     public static readonly string[] StepLabels = { "Received", "Verified", "Dispatched", "In progress", "Resolved" };
-    
+
 
     public static PublicStatusInfo Describe(ReportStatus status) => status switch
     {
