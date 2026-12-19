@@ -15,7 +15,7 @@ Version 1 focuses on **flood** incidents (the Emergency Type dropdown also inclu
 | Web framework | C# ASP.NET Core MVC (.NET 10) |
 | Database | Supabase (hosted PostgreSQL) |
 | ORM | Entity Framework Core + Npgsql (code-first migrations) |
-| Auth | To be finalized (Supabase Auth or ASP.NET Identity) |
+| Auth | ASP.NET Identity |
 
 ---
 
