@@ -24,7 +24,7 @@ public class AccountController : Controller
     public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
-            return RedirectAfterLogin(returnUrl);
+            return RedirectAfterLogin(returnUrl, User.IsInRole("Dispatcher"));
 
         return View(new LoginViewModel { ReturnUrl = returnUrl });
     }
@@ -44,7 +44,8 @@ public class AccountController : Controller
             if (result.Succeeded)
             {
                 _logger.LogInformation("User {Email} signed in", user.Email);
-                return RedirectAfterLogin(model.ReturnUrl);
+                var roles = await _userManager.GetRolesAsync(user);
+                return RedirectAfterLogin(model.ReturnUrl, roles.Contains("Dispatcher"));
             }
 
             if (result.IsLockedOut)
@@ -71,15 +72,15 @@ public class AccountController : Controller
     [HttpGet]
     public IActionResult AccessDenied() => View();
 
-    // Only ever redirect to a local URL (blocks open-redirect attacks)
-    private IActionResult RedirectAfterLogin(string? returnUrl)
+    private IActionResult RedirectAfterLogin(string? returnUrl, bool isDispatcher)
     {
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
             return LocalRedirect(returnUrl);
 
-        // TODO: when the dashboards exist, send by role:
-        //   Dispatcher -> RedirectToAction("Index", "Dispatcher")
-        //   Responder  -> RedirectToAction("Index", "Responder")
+        if (isDispatcher)
+            return RedirectToAction("Incidents", "Dispatcher");
+
+        // TODO: Responder -> RedirectToAction("Index", "Responder") once that dashboard exists
         return RedirectToAction("Index", "Home");
     }
 }

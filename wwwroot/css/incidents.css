@@ -1,0 +1,348 @@
+/* Dispatcher: Incidents kanban board */
+
+.incidents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 20px;
+  align-items: start;
+}
+
+/* ---------- Toolbar ---------- */
+.board-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.search {
+  position: relative;
+  flex: 1;
+  max-width: 340px;
+  margin: 0;
+}
+.search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-subtle);
+  pointer-events: none;
+}
+.search__input {
+  width: 100%;
+  padding: 9px 12px 9px 36px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+.search__input:focus {
+  outline: none;
+  border-color: var(--color-brand-active);
+  box-shadow: 0 0 0 3px rgba(26, 117, 106, 0.15);
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.live__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-coral);
+  animation: pulse 1.8s infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- Flash messages ---------- */
+.flash {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.flash--ok {
+  background: var(--status-active-bg);
+  color: var(--status-active-text);
+}
+.flash--err {
+  background: var(--status-critical-bg);
+  color: var(--status-critical-text);
+}
+
+/* ---------- Board ---------- */
+.board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(240px, 1fr);
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #eaf0ee;
+  min-height: 220px;
+}
+
+.column__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px;
+}
+.column__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-subtle);
+}
+.column__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-display);
+}
+.column__count {
+  margin-left: auto;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.column--submitted .column__dot {
+  background: var(--color-amber);
+}
+.column--verified .column__dot,
+.column--dispatched .column__dot {
+  background: var(--status-info-text);
+}
+.column--progress .column__dot {
+  background: var(--color-brand-active);
+}
+.column--closed .column__dot {
+  background: var(--text-subtle);
+}
+
+.column__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.column__empty {
+  margin: 8px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+
+/* ---------- Ticket cards ---------- */
+.ticket {
+  display: block;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(16, 61, 56, 0.06);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.ticket:hover {
+  border-color: var(--border);
+  box-shadow: 0 4px 12px rgba(16, 61, 56, 0.08);
+}
+.ticket.is-selected {
+  border-color: var(--color-brand-active);
+  background: var(--bg-mint-active);
+  box-shadow: 0 0 0 2px rgba(26, 117, 106, 0.18);
+}
+
+.ticket__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ticket__code {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-brand);
+}
+.ticket__time {
+  font-size: 11px;
+  color: var(--text-subtle);
+}
+.ticket__title {
+  margin: 6px 0 4px;
+  font-size: 14px;
+  color: var(--text-display);
+}
+.ticket__loc {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.ticket__loc svg {
+  flex: none;
+  margin-top: 2px;
+}
+.ticket__loc span {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Details panel ---------- */
+.details {
+  position: sticky;
+  top: 16px;
+  padding: 20px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 61, 56, 0.06);
+}
+
+.details__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.details__code {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-brand);
+}
+.details__title {
+  margin: 2px 0 0;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  color: var(--text-display);
+}
+
+.details__list {
+  margin: 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.details__list dt {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+.details__list dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.details__box {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-dashboard);
+}
+.details__box-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+.details__box p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.details__teams {
+  margin-bottom: 16px;
+}
+.details__teams ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.details__teams li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.details__actions {
+  margin: 0;
+}
+
+.details__empty {
+  padding: 36px 12px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+.details__empty p {
+  margin: 0;
+}
+.details__empty-sub {
+  margin-top: 4px !important;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.details__empty-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--bg-mint);
+  color: var(--color-brand);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .incidents {
+    grid-template-columns: 1fr;
+  }
+  .details {
+    position: static;
+    order: -1;
+  } /* selected ticket appears above the board on tablets/phones */
+}

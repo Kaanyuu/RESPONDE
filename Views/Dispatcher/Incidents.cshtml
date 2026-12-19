@@ -1,0 +1,155 @@
+@model Responde.Models.IncidentsBoardViewModel
+@{
+    ViewData["Title"] = "Incidents";
+    ViewData["Subtitle"] = "Active tickets and their status";
+    ViewData["ActiveNav"] = "incidents";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/incidents.css" asp-append-version="true" />
+}
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="flash flash--ok" role="status">@flash</div>
+}
+@if (TempData["FlashError"] is string flashError)
+{
+    <div class="flash flash--err" role="alert">@flashError</div>
+}
+
+<div class="incidents">
+
+    <section class="board-wrap">
+        <div class="board-toolbar">
+            <form method="get" asp-controller="Dispatcher" asp-action="Incidents" class="search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                <input type="search" name="q" value="@Model.Query" class="search__input" placeholder="Search ticket or location" aria-label="Search tickets" />
+            </form>
+            <span class="live"><span class="live__dot"></span>Live · Updates every (30s)</span>
+        </div>
+
+        <div class="board">
+            @foreach (var col in Model.Columns)
+            {
+                <section class="column column--@col.Css">
+                    <header class="column__head">
+                        <span class="column__dot"></span>
+                        <h2 class="column__title">@col.Title</h2>
+                        <span class="column__count">@col.Cards.Count</span>
+                    </header>
+
+                    <div class="column__body">
+                        @if (col.Cards.Count == 0)
+                        {
+                            <p class="column__empty">No tickets</p>
+                        }
+
+                        @foreach (var c in col.Cards)
+                        {
+                            <a class="ticket @(Model.SelectedId == c.ReportId ? "is-selected" : "")"
+                               asp-controller="Dispatcher" asp-action="Incidents"
+                               asp-route-id="@c.ReportId" asp-route-q="@Model.Query">
+                                <div class="ticket__top">
+                                    <span class="ticket__code">@c.ReferenceCode</span>
+                                    <span class="ticket__time">@IncidentFormat.TimeAgo(c.UpdatedAt ?? c.CreatedAt)</span>
+                                </div>
+                                <h3 class="ticket__title">@c.EmergencyType</h3>
+                                <p class="ticket__loc">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                                    <span>@c.Location</span>
+                                </p>
+                                @if (col.Css == "closed")
+                                {
+                                    <span class="badge @IncidentFormat.StatusBadge(c.Status)">@IncidentFormat.StatusLabel(c.Status)</span>
+                                }
+                            </a>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+    </section>
+
+    <aside class="details" aria-label="Ticket details">
+        @if (Model.Selected is { } d)
+        {
+            <div class="details__head">
+                <div>
+                    <span class="details__code">@d.ReferenceCode</span>
+                    <h2 class="details__title">@d.EmergencyType</h2>
+                </div>
+                <span class="badge @IncidentFormat.StatusBadge(d.Status)">@IncidentFormat.StatusLabel(d.Status)</span>
+            </div>
+
+            <dl class="details__list">
+                <div>
+                    <dt>Incident location</dt>
+                    <dd>@d.IncidentLoc</dd>
+                </div>
+                <div>
+                    <dt>Reported</dt>
+                    <dd>@TrackedReport.FormatPh(d.CreatedAt) · @IncidentFormat.TimeAgo(d.CreatedAt)</dd>
+                </div>
+                <div>
+                    <dt>Reporter</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(d.ReporterName) ? "Name not given" : d.ReporterName)
+                        @if (!string.IsNullOrWhiteSpace(d.ContactNumber))
+                        {
+                            <text> · </text><a href="tel:@d.ContactNumber">@d.ContactNumber</a>
+                        }
+                    </dd>
+                </div>
+            </dl>
+
+            <div class="details__box">
+                <span class="details__box-label">Report details</span>
+                <p>@d.IncidentDescription</p>
+            </div>
+
+            @if (d.Assignments.Count > 0)
+            {
+                <div class="details__teams">
+                    <span class="details__box-label">Assigned teams</span>
+                    <ul>
+                        @foreach (var a in d.Assignments)
+                        {
+                            <li>
+                                <span>@a.TeamName</span>
+                                <span class="badge @IncidentFormat.AssignmentBadge(a.Status)">@IncidentFormat.AssignmentLabel(a.Status)</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            @if (d.Status == ReportStatus.Submitted)
+            {
+                <form method="post" asp-controller="Dispatcher" asp-action="Verify"
+                      asp-route-id="@d.ReportId" asp-route-q="@Model.Query" class="details__actions">
+                    <button type="submit" class="btn btn-coral btn-block">Verify report</button>
+                </form>
+            }
+        }
+        else
+        {
+            <div class="details__empty">
+                <span class="details__empty-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 012-2h12a2 2 0 012 2v3a2 2 0 000 4v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3a2 2 0 000-4V7z"/></svg>
+                </span>
+                <p><strong>Select a ticket</strong></p>
+                <p class="details__empty-sub">Click a ticket on the board to see its details and verify it.</p>
+            </div>
+        }
+    </aside>
+</div>
+
+@section Scripts {
+    <script>
+        // Polling: reload the board every 30s
+        setTimeout(function () {
+            var a = document.activeElement;
+            if (!(a && a.tagName === 'INPUT')) { location.reload(); }
+        }, 30000);
+    </script>
+}
