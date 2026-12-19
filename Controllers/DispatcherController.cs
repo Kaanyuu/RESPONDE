@@ -6,7 +6,7 @@ using Responde.Data;
 using Responde.Models;
 
 namespace Responde.Controllers;
-// Only a user profile with the "Dispatcher" role can access.
+
 [Authorize(Roles = "Dispatcher")]
 public class DispatcherController : Controller
 {
@@ -19,6 +19,9 @@ public class DispatcherController : Controller
         _logger = logger;
     }
 
+    // =====================================================================
+    //  INCIDENTS BOARD 
+    // =====================================================================
     [HttpGet]
     public async Task<IActionResult> Incidents(int? id, string? q)
     {
@@ -69,6 +72,8 @@ public class DispatcherController : Controller
         }
 
         IncidentDetailsViewModel? selected = null;
+        var availableTeams = new List<TeamOption>();
+
         if (id.HasValue)
         {
             selected = await _db.EmergencyReports.AsNoTracking()
@@ -90,6 +95,17 @@ public class DispatcherController : Controller
                         .ToList()
                 })
                 .FirstOrDefaultAsync();
+
+            if (selected is { CanAssign: true })
+            {
+                var reportId = selected.ReportId;
+                availableTeams = await _db.RescueTeams.AsNoTracking()
+                    .Where(t => t.AvailabilityStatus == TeamAvailability.Available
+                                && !t.Assignments.Any(a => a.ReportId == reportId))
+                    .OrderBy(t => t.TeamName)
+                    .Select(t => new TeamOption { TeamId = t.TeamId, TeamName = t.TeamName, TeamDescription = t.TeamDescription })
+                    .ToListAsync();
+            }
         }
 
         return View(new IncidentsBoardViewModel
@@ -97,11 +113,14 @@ public class DispatcherController : Controller
             Columns = columns,
             Selected = selected,
             SelectedId = id,
-            Query = q
+            Query = q,
+            AvailableTeams = availableTeams
         });
     }
 
-    // Verify a Report
+    // =====================================================================
+    //  VERIFYING A REPORT
+    // =====================================================================
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Verify(int id, string? q)
     {
@@ -117,11 +136,10 @@ public class DispatcherController : Controller
         report.Status = ReportStatus.Verified;
         report.UpdatedAt = DateTime.UtcNow;
 
-        // Record Dispatcher to the Ticket Audit Log
-        Guid? userId = Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var uid) ? uid : null;
+        //Record Dispatcher to the Ticket Audit Log
         _db.AuditLogs.Add(new AuditLog
         {
-            UserId = userId,
+            UserId = CurrentUserId(),
             Action = "ReportVerified",
             EntityName = nameof(EmergencyReport),
             EntityId = report.ReportId.ToString(),
@@ -141,4 +159,188 @@ public class DispatcherController : Controller
 
         return RedirectToAction(nameof(Incidents), new { id, q });
     }
+
+    // =====================================================================
+    //  ASSIGNING TEAMS
+    // =====================================================================
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Assign(int id, int[]? teamIds, string? q)
+    {
+        var ids = (teamIds ?? Array.Empty<int>()).Distinct().ToArray();
+
+        if (ids.Length == 0)
+        {
+            TempData["FlashError"] = "Select at least one rescue team.";
+            return RedirectToAction(nameof(Incidents), new { id, q });
+        }
+
+        if (CurrentUserId() is not Guid dispatcherId) return Forbid();
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            var report = await _db.EmergencyReports.FirstOrDefaultAsync(r => r.ReportId == id);
+            if (report is null) return NotFound();
+
+            if (report.Status is not (ReportStatus.Verified or ReportStatus.Dispatched or ReportStatus.InProgress))
+            {
+                TempData["FlashError"] = $"{report.ReferenceCode} must be verified before teams can be assigned.";
+                return RedirectToAction(nameof(Incidents), new { id, q });
+            }
+
+            if (await _db.RescueAssignments.AnyAsync(a => a.ReportId == id && ids.Contains(a.TeamId)))
+            {
+                TempData["FlashError"] = "One of the selected teams is already assigned to this ticket.";
+                return RedirectToAction(nameof(Incidents), new { id, q });
+            }
+
+            // Claim the teams: only rows that are STILL Available are switched to Busy.
+            // If two dispatchers pick the same team at the same moment, only one of them wins.
+            var claimed = await _db.RescueTeams
+                .Where(t => ids.Contains(t.TeamId) && t.AvailabilityStatus == TeamAvailability.Available)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.AvailabilityStatus, TeamAvailability.Busy));
+
+            if (claimed != ids.Length)
+            {
+                await tx.RollbackAsync();
+                TempData["FlashError"] = "One or more selected teams are no longer available. Please review the list and try again.";
+                return RedirectToAction(nameof(Incidents), new { id, q });
+            }
+
+            var teamNames = await _db.RescueTeams.AsNoTracking()
+                .Where(t => ids.Contains(t.TeamId))
+                .OrderBy(t => t.TeamName)
+                .Select(t => t.TeamName)
+                .ToListAsync();
+
+            // A separate assignment record per team (FSD AC-011)
+            foreach (var teamId in ids)
+            {
+                _db.RescueAssignments.Add(new RescueAssignment
+                {
+                    ReportId = id,
+                    TeamId = teamId,
+                    AssignedBy = dispatcherId,
+                    AssignmentStatus = AssignmentStatus.Assigned
+                });
+            }
+
+            if (report.Status == ReportStatus.Verified)
+                report.Status = ReportStatus.Dispatched;
+            report.UpdatedAt = DateTime.UtcNow;
+
+            _db.AuditLogs.Add(new AuditLog
+            {
+                UserId = dispatcherId,
+                Action = "TeamsAssigned",
+                EntityName = nameof(EmergencyReport),
+                EntityId = report.ReportId.ToString(),
+                Details = $"{report.ReferenceCode} assigned to {string.Join(", ", teamNames)}"
+            });
+
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            TempData["Flash"] = $"{string.Join(", ", teamNames)} assigned to {report.ReferenceCode} and marked Busy.";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to assign teams to report {ReportId}", id);
+            TempData["FlashError"] = "Could not assign the selected teams. Please try again.";
+        }
+
+        return RedirectToAction(nameof(Incidents), new { id, q });
+    }
+
+    // =====================================================================
+    //  RESCUE TEAMS  /Dispatcher/Teams
+    // =====================================================================
+    [HttpGet]
+    public async Task<IActionResult> Teams()
+    {
+        var teams = await _db.RescueTeams.AsNoTracking()
+            .OrderBy(t => t.TeamName)
+            .Select(t => new TeamCardViewModel
+            {
+                TeamId = t.TeamId,
+                TeamName = t.TeamName,
+                TeamDescription = t.TeamDescription,
+                Availability = t.AvailabilityStatus,
+                MemberCount = t.Members.Count,
+                ActiveAssignments = t.Assignments
+                    .Where(a => a.AssignmentStatus != AssignmentStatus.Completed
+                             && a.AssignmentStatus != AssignmentStatus.FalseReport)
+                    .Select(a => new TeamAssignmentLine
+                    {
+                        ReportId = a.ReportId,
+                        ReferenceCode = a.Report!.ReferenceCode,
+                        EmergencyType = a.Report.EmergencyType!.Name,
+                        Status = a.AssignmentStatus
+                    })
+                    .ToList()
+            })
+            .ToListAsync();
+
+        return View(new TeamsViewModel { Teams = teams });
+    }
+
+    // =====================================================================
+    //  OVERVIEW  /Dispatcher/Overview
+    // =====================================================================
+    [HttpGet]
+    public async Task<IActionResult> Overview()
+    {
+        return View(await BuildOverviewAsync());
+    }
+
+    // Polled by the Overview page every 10 seconds
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> OverviewData()
+    {
+        return Json(await BuildOverviewAsync());
+    }
+
+    private async Task<OverviewViewModel> BuildOverviewAsync()
+    {
+        var ph = TimeSpan.FromHours(8);
+        var startOfToday = DateTime.SpecifyKind((DateTime.UtcNow + ph).Date - ph, DateTimeKind.Utc);
+
+        var reports = _db.EmergencyReports.AsNoTracking();
+
+        var active = await reports.CountAsync(r =>
+            r.Status != ReportStatus.Resolved && r.Status != ReportStatus.FalseReport);
+        var awaiting = await reports.CountAsync(r => r.Status == ReportStatus.Submitted);
+        var receivedToday = await reports.CountAsync(r => r.CreatedAt >= startOfToday);
+
+        var resolvedToday = await reports
+            .Where(r => r.Status == ReportStatus.Resolved && (r.UpdatedAt ?? r.CreatedAt) >= startOfToday)
+            .Select(r => new { r.CreatedAt, r.UpdatedAt })
+            .ToListAsync();
+
+        int? avgMinutes = resolvedToday.Count > 0
+            ? (int)Math.Round(resolvedToday.Average(r => ((r.UpdatedAt ?? r.CreatedAt) - r.CreatedAt).TotalMinutes))
+            : null;
+
+        var teams = _db.RescueTeams.AsNoTracking();
+        var teamsTotal = await teams.CountAsync();
+        var teamsBusy = await teams.CountAsync(t => t.AvailabilityStatus == TeamAvailability.Busy);
+        var teamsAvailable = await teams.CountAsync(t => t.AvailabilityStatus == TeamAvailability.Available);
+
+        return new OverviewViewModel
+        {
+            ActiveIncidents = active,
+            ReceivedToday = receivedToday,
+            AwaitingVerification = awaiting,
+            TeamsDeployed = teamsBusy,
+            TeamsAvailable = teamsAvailable,
+            TeamsTotal = teamsTotal,
+            ResolvedToday = resolvedToday.Count,
+            AvgResolutionMinutes = avgMinutes
+        };
+    }
+
+    // ---------- helpers ----------
+    private Guid? CurrentUserId() =>
+        Guid.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var uid) ? uid : null;
 }

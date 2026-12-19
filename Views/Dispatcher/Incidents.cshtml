@@ -26,7 +26,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
                 <input type="search" name="q" value="@Model.Query" class="search__input" placeholder="Search ticket or location" aria-label="Search tickets" />
             </form>
-            <span class="live"><span class="live__dot"></span>Live · Updates every (30s)</span>
+            <span class="live"><span class="live__dot"></span>Live · refreshes every 30 s</span>
         </div>
 
         <div class="board">
@@ -130,6 +130,44 @@
                     <button type="submit" class="btn btn-coral btn-block">Verify report</button>
                 </form>
             }
+            else if (d.CanAssign)
+            {
+                <div class="assign">
+                    <span class="details__box-label">Assign rescue teams</span>
+
+                    @if (Model.AvailableTeams.Count == 0)
+                    {
+                        <p class="assign__empty">
+                            No teams are available right now. A team becomes available again when it finishes its assignment.
+                            <a asp-controller="Dispatcher" asp-action="Teams">View rescue teams</a>
+                        </p>
+                    }
+                    else
+                    {
+                        <form method="post" asp-controller="Dispatcher" asp-action="Assign"
+                              asp-route-id="@d.ReportId" asp-route-q="@Model.Query">
+                            <ul class="assign__list">
+                                @foreach (var t in Model.AvailableTeams)
+                                {
+                                    <li>
+                                        <label class="team-option">
+                                            <input type="checkbox" name="teamIds" value="@t.TeamId" />
+                                            <span class="team-option__body">
+                                                <span class="team-option__name">@t.TeamName</span>
+                                                @if (!string.IsNullOrWhiteSpace(t.TeamDescription))
+                                                {
+                                                    <span class="team-option__desc">@t.TeamDescription</span>
+                                                }
+                                            </span>
+                                        </label>
+                                    </li>
+                                }
+                            </ul>
+                            <button type="submit" class="btn btn-coral btn-block">Confirm assignment</button>
+                        </form>
+                    }
+                </div>
+            }
         }
         else
         {
@@ -138,7 +176,7 @@
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 012-2h12a2 2 0 012 2v3a2 2 0 000 4v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3a2 2 0 000-4V7z"/></svg>
                 </span>
                 <p><strong>Select a ticket</strong></p>
-                <p class="details__empty-sub">Click a ticket on the board to see its details and verify it.</p>
+                <p class="details__empty-sub">Click a ticket on the board to see its details, verify it, and assign rescue teams.</p>
             </div>
         }
     </aside>
@@ -146,7 +184,7 @@
 
 @section Scripts {
     <script>
-        // Polling: reload the board every 30s
+        // Simple polling for now: reload the board every 30 s (selected ticket and search are kept in the URL)
         setTimeout(function () {
             var a = document.activeElement;
             if (!(a && a.tagName === 'INPUT')) { location.reload(); }

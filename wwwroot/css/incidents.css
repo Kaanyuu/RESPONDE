@@ -346,3 +346,67 @@
     order: -1;
   } /* selected ticket appears above the board on tablets/phones */
 }
+
+/* ---------- Details Panel: Assigning Rescue Teams ---------- */
+.assign {
+  margin-bottom: 4px;
+}
+.assign__list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.team-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.team-option:hover {
+  border-color: var(--color-brand-active);
+}
+.team-option:has(input:checked) {
+  border-color: var(--color-brand-active);
+  background: var(--bg-mint-active);
+}
+.team-option input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  accent-color: var(--color-brand-active);
+}
+.team-option__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.team-option__name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.team-option__desc {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.assign__empty {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
+  font-size: 12px;
+}
+.assign__empty a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}

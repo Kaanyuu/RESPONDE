@@ -1,0 +1,98 @@
+@model Responde.Models.OverviewViewModel
+@{
+    ViewData["Title"] = "Overview";
+    ViewData["Subtitle"] = "Live operations overview";
+    ViewData["ActiveNav"] = "overview";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/overview.css" asp-append-version="true" />
+}
+
+<div class="ov-head">
+    <div>
+        <p class="ov-eyebrow">Command center</p>
+        <h2 class="ov-title">Today at a glance</h2>
+    </div>
+    <span class="ov-live" id="live-status">
+        <span class="ov-live__dot"></span>
+        <span id="live-text">Live · Updates every 10s</span>
+    </span>
+</div>
+
+<div class="stats">
+
+    <a class="stat" asp-controller="Dispatcher" asp-action="Incidents">
+        <span class="stat__dot stat__dot--critical" aria-hidden="true"></span>
+        <span class="stat__num" data-stat="activeIncidents">@Model.ActiveIncidents</span>
+        <span class="stat__label">Active incidents</span>
+        <span class="stat__sub" data-stat="activeSub">@Model.ActiveSub</span>
+    </a>
+
+    <a class="stat" asp-controller="Dispatcher" asp-action="Incidents">
+        <span class="stat__dot stat__dot--warning" aria-hidden="true"></span>
+        <span class="stat__num" data-stat="awaitingVerification">@Model.AwaitingVerification</span>
+        <span class="stat__label">Awaiting verification</span>
+        <span class="stat__sub" data-stat="awaitingSub">@Model.AwaitingSub</span>
+    </a>
+
+    <a class="stat" asp-controller="Dispatcher" asp-action="Teams">
+        <span class="stat__dot stat__dot--active" aria-hidden="true"></span>
+        <span class="stat__num" data-stat="teamsDeployed">@Model.TeamsDeployed</span>
+        <span class="stat__label">Teams deployed</span>
+        <span class="stat__sub" data-stat="teamsSub">@Model.TeamsSub</span>
+    </a>
+
+    <a class="stat" asp-controller="Dispatcher" asp-action="Incidents">
+        <span class="stat__dot stat__dot--info" aria-hidden="true"></span>
+        <span class="stat__num" data-stat="resolvedToday">@Model.ResolvedToday</span>
+        <span class="stat__label">Resolved today</span>
+        <span class="stat__sub" data-stat="resolvedSub">@Model.ResolvedSub</span>
+    </a>
+
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var url = '@Url.Action("OverviewData", "Dispatcher")';
+            var live = document.getElementById('live-status');
+            var text = document.getElementById('live-text');
+
+            function pad(n) { return n < 10 ? '0' + n : String(n); }
+
+            async function refresh() {
+                try {
+                    var r = await fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } });
+
+                    // Redirected means the session expired: reload to land on the sign-in page
+                    if (r.redirected) { location.reload(); return; }
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+
+                    var d = await r.json();
+
+                    document.querySelectorAll('[data-stat]').forEach(function (el) {
+                        var v = d[el.dataset.stat];
+                        if (v === undefined || v === null) return;
+                        v = String(v);
+                        if (el.textContent !== v) {
+                            el.textContent = v;
+                            el.classList.remove('flash');
+                            void el.offsetWidth;
+                            el.classList.add('flash');
+                        }
+                    });
+
+                    var now = new Date();
+                    live.classList.remove('is-offline');
+                    text.textContent = 'Live · updated ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+                } catch (e) {
+                    live.classList.add('is-offline');
+                    text.textContent = 'Reconnecting…';
+                }
+            }
+
+            setInterval(refresh, 10000);
+        })();
+    </script>
+}

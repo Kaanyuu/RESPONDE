@@ -1,0 +1,78 @@
+@model Responde.Models.TeamsViewModel
+@{
+    ViewData["Title"] = "Rescue teams";
+    ViewData["Subtitle"] = "Availability and current assignments";
+    ViewData["ActiveNav"] = "teams";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/teams.css" asp-append-version="true" />
+}
+
+<div class="team-summary">
+    <div class="summary-card summary-card--available">
+        <span class="summary-card__num">@Model.AvailableCount</span>
+        <span class="summary-card__label">Available</span>
+    </div>
+    <div class="summary-card summary-card--busy">
+        <span class="summary-card__num">@Model.BusyCount</span>
+        <span class="summary-card__label">Busy</span>
+    </div>
+    <div class="summary-card summary-card--offline">
+        <span class="summary-card__num">@Model.OfflineCount</span>
+        <span class="summary-card__label">Offline</span>
+    </div>
+</div>
+
+@if (Model.Teams.Count == 0)
+{
+    <p class="team-empty">No rescue teams have been set up yet.</p>
+}
+
+<div class="team-grid">
+    @foreach (var t in Model.Teams)
+    {
+        <article class="team-card">
+            <header class="team-card__head">
+                <h2 class="team-card__name">@t.TeamName</h2>
+                <span class="badge @IncidentFormat.TeamBadge(t.Availability)">@IncidentFormat.TeamLabel(t.Availability)</span>
+            </header>
+
+            @if (!string.IsNullOrWhiteSpace(t.TeamDescription))
+            {
+                <p class="team-card__desc">@t.TeamDescription</p>
+            }
+
+            <p class="team-card__meta">@t.MemberCount @(t.MemberCount == 1 ? "member" : "members")</p>
+
+            <div class="team-card__assignments">
+                <span class="team-card__label">Current assignments</span>
+                @if (t.ActiveAssignments.Count == 0)
+                {
+                    <p class="team-card__none">No active assignments</p>
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var a in t.ActiveAssignments)
+                        {
+                            <li>
+                                <a asp-controller="Dispatcher" asp-action="Incidents" asp-route-id="@a.ReportId">
+                                    <strong>@a.ReferenceCode</strong> · @a.EmergencyType
+                                </a>
+                                <span class="badge @IncidentFormat.AssignmentBadge(a.Status)">@IncidentFormat.AssignmentLabel(a.Status)</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </article>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Same simple polling as the board
+        setTimeout(function () { location.reload(); }, 30000);
+    </script>
+}

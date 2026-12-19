@@ -41,6 +41,14 @@ public class IncidentDetailsViewModel
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public List<AssignmentLine> Assignments { get; set; } = new();
+    public bool CanAssign => Status is ReportStatus.Verified or ReportStatus.Dispatched or ReportStatus.InProgress;
+}
+
+public class TeamOption
+{
+    public int TeamId { get; set; }
+    public string TeamName { get; set; } = string.Empty;
+    public string? TeamDescription { get; set; }
 }
 
 public class IncidentsBoardViewModel
@@ -49,6 +57,7 @@ public class IncidentsBoardViewModel
     public IncidentDetailsViewModel? Selected { get; set; }
     public int? SelectedId { get; set; }
     public string? Query { get; set; }
+    public List<TeamOption> AvailableTeams { get; set; } = new();
 }
 
 public static class IncidentFormat
@@ -88,6 +97,21 @@ public static class IncidentFormat
         AssignmentStatus.Assigned => "badge-info",
         AssignmentStatus.EnRoute => "badge-active",
         AssignmentStatus.OnScene => "badge-active",
+        _ => "badge-neutral"
+    };
+
+    public static string TeamLabel(TeamAvailability a) => a switch
+    {
+        TeamAvailability.Available => "Available",
+        TeamAvailability.Busy => "Busy",
+        TeamAvailability.Offline => "Offline",
+        _ => a.ToString()
+    };
+
+    public static string TeamBadge(TeamAvailability a) => a switch
+    {
+        TeamAvailability.Available => "badge-active",
+        TeamAvailability.Busy => "badge-warning",
         _ => "badge-neutral"
     };
 
