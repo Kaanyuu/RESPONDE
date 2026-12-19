@@ -1,0 +1,277 @@
+/* Landing page + confirmation page */
+
+.landing {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 64px;
+  align-items: start;
+  padding-top: 48px;
+  padding-bottom: 64px;
+}
+
+/* ---------- Left: intro ---------- */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--status-active-bg);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 500;
+}
+.status-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-brand-active);
+}
+
+.landing__title {
+  margin: 20px 0 16px;
+  font-size: clamp(2.5rem, 5vw, 3.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+  color: var(--text-display);
+}
+.landing__title span {
+  color: var(--color-coral);
+  display: block;
+}
+
+.landing__lead {
+  max-width: 460px;
+  margin: 0 0 32px;
+  color: var(--text-secondary);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 0 0 28px;
+  padding: 18px 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.steps__num {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-coral);
+}
+.steps__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.track-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--bg-mint);
+  color: var(--text-primary);
+}
+.track-card:hover {
+  background: var(--bg-mint-active);
+}
+.track-card__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--color-brand);
+  flex: none;
+}
+.track-card__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.track-card__text strong {
+  font-size: 14px;
+}
+.track-card__text small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.track-card__arrow {
+  color: var(--text-muted);
+}
+
+/* ---------- Right: report form ---------- */
+.report-card {
+  padding: 28px;
+  border-radius: 28px;
+  background: var(--bg-white);
+  box-shadow: var(--shadow-card);
+}
+.report-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+.report-card__title {
+  margin: 2px 0 0;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: var(--text-display);
+}
+.report-card__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--status-critical-bg);
+  color: var(--color-coral);
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-coral);
+}
+.eyebrow--teal {
+  color: var(--color-brand-active);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.input-icon {
+  position: relative;
+}
+.input-icon svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-brand-active);
+  pointer-events: none;
+}
+.input-icon .input {
+  padding-left: 38px;
+}
+
+select.input {
+  appearance: auto;
+}
+
+.form-note {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ---------- Confirmation ---------- */
+.confirm {
+  display: flex;
+  justify-content: center;
+  padding-top: 48px;
+  padding-bottom: 64px;
+}
+.confirm-card {
+  width: 100%;
+  max-width: 520px;
+  padding: 36px 32px;
+  border-radius: 28px;
+  background: var(--bg-white);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+.confirm-card__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--status-active-bg);
+  color: var(--status-active-text);
+}
+.confirm-card__title {
+  margin: 6px 0 10px;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  color: var(--text-display);
+}
+.confirm-card__text {
+  margin: 0 0 24px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.code-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px;
+  margin-bottom: 24px;
+  border-radius: var(--radius);
+  background: var(--bg-mint);
+}
+.code-box__label {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.code-box__code {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.confirm-card__actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .landing {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding-top: 24px;
+  }
+  .report-card {
+    order: -1;
+    padding: 22px;
+  } /* form first on phones: reporters shouldn't scroll in an emergency */
+}
+
+@media (max-width: 480px) {
+  .field-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .steps {
+    gap: 8px;
+  }
+}

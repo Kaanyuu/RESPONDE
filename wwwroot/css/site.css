@@ -1,31 +1,312 @@
+/* ============================================================
+   RESPONDE shared styles: tokens, base, header, buttons, forms, badges
+   Page-specific styles live in their own files (ex. landing.css)
+   ============================================================ */
+
+:root {
+  /* Brand */
+  --color-brand-dark: #103d38; /* dashboard sidebar, dark surfaces */
+  --color-forest: #123f3a; /* emergency banner, dark backgrounds */
+  --color-brand: #0e5149; /* logo, primary accents */
+  --color-brand-active: #1a756a; /* active states, links, focus, map markers */
+  --color-coral: #d15345; /* emergency actions, report submission */
+  --color-coral-dark: #b9433a;
+  --color-amber: #f4c77b; /* highlights */
+
+  /* Backgrounds */
+  --bg-public: #f7faf8;
+  --bg-dashboard: #f5f7f6;
+  --bg-mint: #eaf3ef;
+  --bg-mint-active: #e9f5f1;
+  --bg-map: #dceae6;
+  --bg-white: #ffffff;
+
+  /* Text */
+  --text-primary: #173c39;
+  --text-display: #123d38;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-subtle: #94a3b8;
+
+  /* Status: background + text */
+  --status-critical-bg: #fef2f2;
+  --status-critical-text: #b91c1c;
+  --status-warning-bg: #fffbeb;
+  --status-warning-text: #b45309;
+  --status-active-bg: #ecfdf5;
+  --status-active-text: #047857;
+  --status-info-bg: #f0f9ff;
+  --status-info-text: #0369a1;
+  --status-neutral-bg: #f1f5f9;
+  --status-neutral-text: #475569;
+
+  --border: #dbe5e1;
+  --radius: 14px;
+  --shadow-card: 0 20px 50px rgba(16, 61, 56, 0.08);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html {
-  font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  margin-bottom: 60px;
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: var(--text-primary);
+  background: var(--bg-public);
+  line-height: 1.5;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+a {
+  color: var(--color-brand-active);
+  text-decoration: none;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ---------- Public header ---------- */
+.site-header {
+  background: transparent;
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+}
+
+.brand__mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--color-brand);
+  color: #fff;
+}
+
+.brand__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.brand__name {
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  font-size: 15px;
+  color: var(--text-display);
+}
+.brand__tag {
+  font-size: 8px;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 14px;
+}
+.site-nav a:not(.btn) {
+  color: var(--text-primary);
+}
+.site-nav a:not(.btn):hover {
+  color: var(--color-brand-active);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.btn:focus-visible {
+  outline: 3px solid rgba(26, 117, 106, 0.35);
+  outline-offset: 2px;
+}
+
+.btn-pill {
+  border-radius: 999px;
+  padding: 9px 18px;
+}
+.btn-block {
+  width: 100%;
+}
+
+.btn-coral {
+  background: var(--color-coral);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(209, 83, 69, 0.25);
+}
+.btn-coral:hover {
+  background: var(--color-coral-dark);
+}
+
+.btn-teal {
+  background: var(--color-brand);
+  color: #fff;
+}
+.btn-teal:hover {
+  background: var(--color-brand-active);
+}
+
+.btn-outline {
+  background: #fff;
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+.btn-outline:hover {
+  border-color: var(--color-brand-active);
+}
+
+/* ---------- Forms  ---------- */
+.field {
+  margin-bottom: 18px;
+  min-width: 0;
+}
+.field__label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.req {
+  color: var(--color-coral);
+}
+
+.input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.input::placeholder {
+  color: var(--text-subtle);
+}
+.input:focus {
+  outline: none;
+  border-color: var(--color-brand-active);
+  box-shadow: 0 0 0 3px rgba(26, 117, 106, 0.15);
+}
+textarea.input {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.input-validation-error {
+  border-color: var(--status-critical-text);
+}
+.field__error {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--status-critical-text);
+}
+.field__error:empty {
+  display: none;
+}
+
+.form-alert {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--status-critical-bg);
+  color: var(--status-critical-text);
+  font-size: 13px;
+}
+.form-alert.validation-summary-valid {
+  display: none;
+}
+.form-alert ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* ---------- Status badges (shared) ---------- */
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge-critical {
+  background: var(--status-critical-bg);
+  color: var(--status-critical-text);
+}
+.badge-warning {
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
+}
+.badge-active {
+  background: var(--status-active-bg);
+  color: var(--status-active-text);
+}
+.badge-info {
+  background: var(--status-info-bg);
+  color: var(--status-info-text);
+}
+.badge-neutral {
+  background: var(--status-neutral-bg);
+  color: var(--status-neutral-text);
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 0 16px;
+  }
+  .brand__tag {
+    display: none;
+  }
+  .site-nav {
+    gap: 14px;
+    font-size: 13px;
+  }
+  .site-nav a:nth-child(1) {
+    display: none;
+  } /* "Report emergency" is the current page on mobile */
 }

@@ -1,0 +1,45 @@
+@model string
+@{
+    ViewData["Title"] = "Report received";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
+}
+
+<div class="container confirm">
+    <div class="confirm-card">
+        <span class="confirm-card__icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+        </span>
+        <p class="eyebrow eyebrow--teal">Report received</p>
+        <h1 class="confirm-card__title">Your report has been sent</h1>
+        <p class="confirm-card__text">
+            A dispatcher will review it shortly. Save your reference code so you can track the status of your report.
+        </p>
+
+        <div class="code-box">
+            <span class="code-box__label">Reference code</span>
+            <span class="code-box__code" id="ref-code">@Model</span>
+            <button type="button" class="btn btn-outline" id="copy-btn">Copy</button>
+        </div>
+
+        <div class="confirm-card__actions">
+            <a class="btn btn-teal" asp-controller="Report" asp-action="Track" asp-route-code="@Model">Track this report</a>
+            <a class="btn btn-outline" asp-controller="Home" asp-action="Index">Submit another report</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('copy-btn').addEventListener('click', function () {
+            var code = document.getElementById('ref-code').textContent;
+            var btn = this;
+            navigator.clipboard.writeText(code).then(function () {
+                btn.textContent = 'Copied';
+                setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+            });
+        });
+    </script>
+}
