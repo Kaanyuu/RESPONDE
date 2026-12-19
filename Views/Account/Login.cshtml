@@ -1,0 +1,50 @@
+@model Responde.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Staff sign in";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+}
+
+<div class="container auth">
+    <section class="auth-card">
+        <span class="auth-card__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+        </span>
+        <p class="auth__eyebrow">Staff sign in</p>
+        <h1 class="auth__title">Welcome back</h1>
+        <p class="auth__lead">For dispatchers and rescue teams. Reporting an emergency doesn’t need an account.</p>
+
+        <form asp-controller="Account" asp-action="Login" method="post">
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div asp-validation-summary="ModelOnly" class="form-alert"></div>
+
+            <div class="field">
+                <label asp-for="Email" class="field__label">Email</label>
+                <input asp-for="Email" class="input" placeholder="you@example.com" autocomplete="username" autofocus />
+                <span asp-validation-for="Email" class="field__error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Password" class="field__label">Password</label>
+                <input asp-for="Password" class="input" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="field__error"></span>
+            </div>
+
+            <label class="check">
+                <input asp-for="RememberMe" type="checkbox" />
+                <span>@Html.DisplayNameFor(m => m.RememberMe)</span>
+            </label>
+
+            <button type="submit" class="btn btn-teal btn-block">Sign in</button>
+        </form>
+
+        <p class="auth__back"><a asp-controller="Home" asp-action="Index">← Back to report an emergency</a></p>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

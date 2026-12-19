@@ -294,8 +294,18 @@ textarea.input {
   background: var(--status-neutral-bg);
   color: var(--status-neutral-text);
 }
+.site-nav__user {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.site-nav__logout {
+  margin: 0;
+}
 
 @media (max-width: 600px) {
+  .site-nav__user {
+    display: none;
+  }
   .container {
     padding: 0 16px;
   }
