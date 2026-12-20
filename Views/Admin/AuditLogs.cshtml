@@ -1,0 +1,119 @@
+@model Responde.Models.AuditLogsViewModel
+@{
+    ViewData["Title"] = "Audit logs";
+    ViewData["Subtitle"] = "Who did what, and when";
+    ViewData["ActiveNav"] = "audit";
+
+    string? fromText = Model.From?.ToString("yyyy-MM-dd");
+    string? toText = Model.To?.ToString("yyyy-MM-dd");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<form method="get" asp-controller="Admin" asp-action="AuditLogs" class="filters">
+    <div class="filters__field">
+        <label for="type">Action</label>
+        <select id="type" name="type" class="input">
+            <option value="">All actions</option>
+            @foreach (var a in Model.Actions)
+            {
+                <option value="@a" selected="@(Model.Type == a)">@AuditFormat.ActionLabel(a)</option>
+            }
+        </select>
+    </div>
+
+    <div class="filters__field">
+        <label for="userId">User</label>
+        <select id="userId" name="userId" class="input">
+            <option value="">All users</option>
+            @foreach (var u in Model.Users)
+            {
+                <option value="@u.Id" selected="@(Model.UserId == u.Id)">@u.Name</option>
+            }
+        </select>
+    </div>
+
+    <div class="filters__field">
+        <label for="from">From</label>
+        <input id="from" type="date" name="from" value="@fromText" class="input" />
+    </div>
+
+    <div class="filters__field">
+        <label for="to">To</label>
+        <input id="to" type="date" name="to" value="@toText" class="input" />
+    </div>
+
+    <div class="filters__field filters__field--wide">
+        <label for="q">Search details</label>
+        <input id="q" type="search" name="q" value="@Model.Q" class="input" placeholder="Ticket code, team, location…" />
+    </div>
+
+    <div class="filters__actions">
+        <button type="submit" class="btn btn-teal">Apply</button>
+        @if (Model.HasFilters)
+        {
+            <a class="btn btn-outline" asp-controller="Admin" asp-action="AuditLogs">Reset</a>
+        }
+    </div>
+</form>
+
+<p class="audit-count">
+    @Model.TotalCount @(Model.TotalCount == 1 ? "entry" : "entries")@(Model.HasFilters ? " match your filters" : "")
+</p>
+
+<div class="table-wrap">
+    <table class="audit-table">
+        <thead>
+            <tr>
+                <th>When</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Entity</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Rows.Count == 0)
+            {
+                <tr><td colspan="5" class="audit-empty">No entries found.</td></tr>
+            }
+            @foreach (var r in Model.Rows)
+            {
+                <tr>
+                    <td class="nowrap">@TrackedReport.FormatPh(r.At)</td>
+                    <td>
+                        @r.UserName
+                        @if (!string.IsNullOrEmpty(r.UserRole))
+                        {
+                            <span class="audit-role">@r.UserRole</span>
+                        }
+                    </td>
+                    <td class="nowrap"><span class="badge @AuditFormat.ActionBadge(r.Action)">@AuditFormat.ActionLabel(r.Action)</span></td>
+                    <td class="nowrap">@r.Entity</td>
+                    <td class="audit-details">@r.Details</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="pager" aria-label="Pages">
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-outline" asp-controller="Admin" asp-action="AuditLogs"
+               asp-route-type="@Model.Type" asp-route-userId="@Model.UserId" asp-route-q="@Model.Q"
+               asp-route-from="@fromText" asp-route-to="@toText" asp-route-page="@(Model.Page - 1)">← Newer</a>
+        }
+        <span class="pager__info">Page @Model.Page of @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a class="btn btn-outline" asp-controller="Admin" asp-action="AuditLogs"
+               asp-route-type="@Model.Type" asp-route-userId="@Model.UserId" asp-route-q="@Model.Q"
+               asp-route-from="@fromText" asp-route-to="@toText" asp-route-page="@(Model.Page + 1)">Older →</a>
+        }
+    </nav>
+}

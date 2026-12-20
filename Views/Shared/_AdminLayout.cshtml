@@ -1,0 +1,75 @@
+@{
+    var active = ViewData["ActiveNav"] as string;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - RESPONDE</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="dash-body">
+    <div class="dash">
+
+        <aside class="sidebar">
+            <a class="sidebar__brand" asp-controller="Admin" asp-action="Index">
+                <span class="sidebar__mark" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+                </span>
+                <span class="sidebar__brand-text">
+                    <span class="sidebar__brand-name">RESPONDE</span>
+                    <span class="sidebar__brand-tag">DISASTER RESPONSE NETWORK</span>
+                </span>
+            </a>
+
+            <p class="sidebar__section">Administration</p>
+            <nav class="sidebar__nav">
+                <a class="sidebar__link @(active == "audit" ? "is-active" : "")" asp-controller="Admin" asp-action="AuditLogs">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+                    <span>Audit logs</span>
+                </a>
+
+                <span class="sidebar__link is-disabled" title="Coming soon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18 20a6.5 6.5 0 00-2.5-5"/></svg>
+                    <span>Users</span><span class="sidebar__soon">Soon</span>
+                </span>
+                <span class="sidebar__link is-disabled" title="Coming soon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/></svg>
+                    <span>Rescue teams</span><span class="sidebar__soon">Soon</span>
+                </span>
+                <span class="sidebar__link is-disabled" title="Coming soon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                    <span>Emergency types</span><span class="sidebar__soon">Soon</span>
+                </span>
+            </nav>
+        </aside>
+
+        <div class="dash__main">
+            <header class="topbar">
+                <div>
+                    <h1 class="topbar__title">@ViewData["Title"]</h1>
+                    @if (ViewData["Subtitle"] is string subtitle)
+                    {
+                        <p class="topbar__sub">@subtitle</p>
+                    }
+                </div>
+                <div class="topbar__right">
+                    @await Component.InvokeAsync("StaffChip")
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="topbar__logout">
+                        <button type="submit" class="btn btn-outline">Sign out</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="dash__content">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

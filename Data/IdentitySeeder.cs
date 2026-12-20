@@ -10,6 +10,7 @@ public static class IdentitySeeder
 {
     private const string DispatcherEmail = "dispatcher@responde.com";
     private const string ResponderEmail = "responder@responde.com";
+    private const string AdminEmail = "admin@responde.com";
 
     public static async Task SeedAsync(IServiceProvider services)
     {
@@ -41,6 +42,9 @@ public static class IdentitySeeder
 
         await EnsureStaffAsync(userManager, db, logger, ResponderEmail, password,
             "Demo Responder", UserRole.Responder, alphaTeam?.TeamId);
+
+        await EnsureStaffAsync(userManager, db, logger, AdminEmail, password,
+            "System Administrator", UserRole.Admin, teamId: null);
     }
 
     private static async Task EnsureStaffAsync(
