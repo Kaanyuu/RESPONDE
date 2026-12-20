@@ -99,4 +99,30 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Double Submit Guard
+        (function () {
+            var form = document.querySelector('.report-card form');
+            if (!form) return;
+            var btn = form.querySelector('button[type="submit"]');
+            var original = btn.innerHTML;
+
+            form.addEventListener('submit', function (e) {
+                if (form.dataset.submitting === 'true') { e.preventDefault(); return; }
+
+                if (window.jQuery && jQuery(form).valid && !jQuery(form).valid()) return;
+                form.dataset.submitting = 'true';
+                btn.disabled = true;
+                btn.textContent = 'Sending…';
+            });
+
+            window.addEventListener('pageshow', function (e) {
+                if (e.persisted) {
+                    form.dataset.submitting = 'false';
+                    btn.disabled = false;
+                    btn.innerHTML = original;
+                }
+            });
+        })();
+    </script>
 }

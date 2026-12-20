@@ -46,6 +46,33 @@ public class HomeController : Controller
             return View(model);
         }
 
+        // Duplicate Submit guard 
+        string? existingCode = null;
+        try
+        {
+            var typeValue = model.EmergencyTypeId!.Value;
+            var location = model.IncidentLoc.Trim();
+            var description = model.IncidentDescription.Trim();
+            var contact = model.ContactNumber.Trim();
+            var since = DateTime.UtcNow.AddMinutes(-2);
+
+            existingCode = await _db.EmergencyReports.AsNoTracking()
+                .Where(r => r.CreatedAt >= since
+                         && r.EmergencyTypeId == typeValue
+                         && r.ContactNumber == contact
+                         && r.IncidentLoc == location
+                         && r.IncidentDescription == description)
+                .Select(r => r.ReferenceCode)
+                .FirstOrDefaultAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Duplicate check failed; continuing with a normal save");
+        }
+
+        if (existingCode is not null)
+            return RedirectToAction(nameof(Confirmation), new { code = existingCode });
+
         var report = new EmergencyReport
         {
             EmergencyTypeId = model.EmergencyTypeId!.Value,
@@ -116,10 +143,7 @@ public class HomeController : Controller
                 return;
             }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException
-                                               { SqlState: PostgresErrorCodes.UniqueViolation })
-            {
-                // collision on ReferenceCode, loop and try another code
-            }
+                                               { SqlState: PostgresErrorCodes.UniqueViolation }){}
         }
 
         throw new InvalidOperationException("Could not generate a unique reference code.");

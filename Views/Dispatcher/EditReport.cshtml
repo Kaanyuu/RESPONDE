@@ -1,0 +1,68 @@
+@model Responde.Models.EditReportViewModel
+@{
+    ViewData["Title"] = "Edit report";
+    ViewData["Subtitle"] = Model.ReferenceCode;
+    ViewData["ActiveNav"] = "incidents";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/incidents.css" asp-append-version="true" />
+}
+
+<section class="edit-card">
+    <p class="edit-card__lead">
+        Correct or complete the details after speaking with the reporter. Every change is recorded in the audit log.
+    </p>
+
+    <form asp-controller="Dispatcher" asp-action="EditReport" method="post">
+        <input type="hidden" asp-for="ReportId" />
+        <input type="hidden" asp-for="Query" />
+
+        <div asp-validation-summary="ModelOnly" class="form-alert"></div>
+
+        <div class="field">
+            <label asp-for="EmergencyTypeId" class="field__label">Type of emergency <span class="req">*</span></label>
+            <select asp-for="EmergencyTypeId" asp-items="Model.EmergencyTypes" class="input">
+                <option value="">Select type of emergency</option>
+            </select>
+            <span asp-validation-for="EmergencyTypeId" class="field__error"></span>
+        </div>
+
+        <div class="field">
+            <label asp-for="IncidentLoc" class="field__label">Incident location <span class="req">*</span></label>
+            <input asp-for="IncidentLoc" class="input" placeholder="Street, barangay, or landmark" />
+            <span asp-validation-for="IncidentLoc" class="field__error"></span>
+        </div>
+
+        <div class="field">
+            <label asp-for="IncidentDescription" class="field__label">Report details <span class="req">*</span></label>
+            <textarea asp-for="IncidentDescription" class="input" rows="5"></textarea>
+            <span asp-validation-for="IncidentDescription" class="field__error"></span>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label asp-for="ReporterName" class="field__label">Reporter name</label>
+                <input asp-for="ReporterName" class="input" placeholder="Optional" />
+                <span asp-validation-for="ReporterName" class="field__error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="ContactNumber" class="field__label">Contact number <span class="req">*</span></label>
+                <input asp-for="ContactNumber" class="input" placeholder="09XX XXX XXXX" inputmode="tel" />
+                <span asp-validation-for="ContactNumber" class="field__error"></span>
+            </div>
+        </div>
+
+        <div class="edit-card__actions">
+            <button type="submit" class="btn btn-teal">Save changes</button>
+            <a class="btn btn-outline" asp-controller="Dispatcher" asp-action="Incidents"
+               asp-route-id="@Model.ReportId" asp-route-q="@Model.Query">Cancel</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    @* The dashboard layout doesn't load jQuery, which the validation scripts need *@
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+}

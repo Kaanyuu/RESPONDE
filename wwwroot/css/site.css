@@ -1,6 +1,6 @@
 /* ============================================================
    RESPONDE shared styles: tokens, base, header, buttons, forms, badges
-   Page-specific styles live in their own files (ex. landing.css)
+   Page-specific styles live in their own files
    ============================================================ */
 
 :root {
@@ -294,18 +294,8 @@ textarea.input {
   background: var(--status-neutral-bg);
   color: var(--status-neutral-text);
 }
-.site-nav__user {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-.site-nav__logout {
-  margin: 0;
-}
 
 @media (max-width: 600px) {
-  .site-nav__user {
-    display: none;
-  }
   .container {
     padding: 0 16px;
   }
@@ -319,4 +309,10 @@ textarea.input {
   .site-nav a:nth-child(1) {
     display: none;
   } /* "Report emergency" is the current page on mobile */
+}
+
+/* Disabled buttons (e.g. while a form is being sent) */
+.btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }

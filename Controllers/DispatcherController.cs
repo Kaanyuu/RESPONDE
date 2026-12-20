@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Responde.Data;
 using Responde.Models;
@@ -432,6 +433,147 @@ public class DispatcherController : Controller
             ResolvedToday = resolvedToday.Count,
             AvgResolutionMinutes = avgMinutes
         };
+    }
+
+    // =====================================================================
+    //  EDIT REPORT DETAILS 
+    // =====================================================================
+    [HttpGet]
+    public async Task<IActionResult> EditReport(int id, string? q)
+    {
+        var r = await _db.EmergencyReports.AsNoTracking().FirstOrDefaultAsync(x => x.ReportId == id);
+        if (r is null) return NotFound();
+
+        if (IsClosed(r.Status))
+        {
+            TempData["FlashError"] = $"{r.ReferenceCode} is closed and can no longer be edited.";
+            return RedirectToAction(nameof(Incidents), new { id, q });
+        }
+
+        var model = new EditReportViewModel
+        {
+            ReportId = r.ReportId,
+            ReferenceCode = r.ReferenceCode,
+            EmergencyTypeId = r.EmergencyTypeId,
+            IncidentLoc = r.IncidentLoc,
+            IncidentDescription = r.IncidentDescription,
+            ReporterName = r.ReporterName,
+            ContactNumber = r.ContactNumber ?? string.Empty,
+            Query = q
+        };
+        await LoadTypesAsync(model, r.EmergencyTypeId);
+        return View(model);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditReport(EditReportViewModel model)
+    {
+        var report = await _db.EmergencyReports
+            .Include(r => r.EmergencyType)
+            .FirstOrDefaultAsync(r => r.ReportId == model.ReportId);
+        if (report is null) return NotFound();
+
+        if (IsClosed(report.Status))
+        {
+            TempData["FlashError"] = $"{report.ReferenceCode} is closed and can no longer be edited.";
+            return RedirectToAction(nameof(Incidents), new { id = model.ReportId, q = model.Query });
+        }
+
+        model.ReferenceCode = report.ReferenceCode;
+
+        EmergencyType? newType = null;
+        if (model.EmergencyTypeId is int typeId)
+        {
+            newType = await _db.EmergencyTypes.FirstOrDefaultAsync(t =>
+                t.EmergencyTypeId == typeId && (t.IsActive || t.EmergencyTypeId == report.EmergencyTypeId));
+            if (newType is null)
+                ModelState.AddModelError(nameof(model.EmergencyTypeId), "Please select a valid type of emergency.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await LoadTypesAsync(model, report.EmergencyTypeId);
+            return View(model);
+        }
+
+        var loc = model.IncidentLoc.Trim();
+        var description = model.IncidentDescription.Trim();
+        var contact = model.ContactNumber.Trim();
+        var name = string.IsNullOrWhiteSpace(model.ReporterName) ? null : model.ReporterName.Trim();
+
+        var changes = new List<string>();
+
+        if (report.EmergencyTypeId != newType!.EmergencyTypeId)
+        {
+            changes.Add($"Type: '{report.EmergencyType?.Name}' -> '{newType.Name}'");
+            report.EmergencyType = newType;
+        }
+        if (report.IncidentLoc != loc)
+        {
+            changes.Add($"Location: '{Shorten(report.IncidentLoc)}' -> '{Shorten(loc)}'");
+            report.IncidentLoc = loc;
+        }
+        if (report.IncidentDescription != description)
+        {
+            changes.Add("Report details edited");
+            report.IncidentDescription = description;
+        }
+        if (report.ReporterName != name)
+        {
+            changes.Add($"Reporter name: '{Shorten(report.ReporterName)}' -> '{Shorten(name)}'");
+            report.ReporterName = name;
+        }
+        if (report.ContactNumber != contact)
+        {
+            changes.Add("Contact number changed"); 
+            report.ContactNumber = contact;
+        }
+
+        if (changes.Count == 0)
+        {
+            TempData["Flash"] = "No changes were made.";
+            return RedirectToAction(nameof(Incidents), new { id = model.ReportId, q = model.Query });
+        }
+
+        report.UpdatedAt = DateTime.UtcNow;
+
+        _db.AuditLogs.Add(new AuditLog
+        {
+            UserId = CurrentUserId(),
+            Action = "ReportEdited",
+            EntityName = nameof(EmergencyReport),
+            EntityId = report.ReportId.ToString(),
+            Details = $"{report.ReferenceCode}: {string.Join("; ", changes)}"
+        });
+
+        try
+        {
+            await _db.SaveChangesAsync();
+            TempData["Flash"] = $"{report.ReferenceCode} updated.";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to edit report {ReportId}", model.ReportId);
+            ModelState.AddModelError(string.Empty, "Could not save the changes. Please try again.");
+            await LoadTypesAsync(model, report.EmergencyTypeId);
+            return View(model);
+        }
+
+        return RedirectToAction(nameof(Incidents), new { id = model.ReportId, q = model.Query });
+    }
+
+    private static bool IsClosed(ReportStatus s) => s is ReportStatus.Resolved or ReportStatus.FalseReport;
+
+    private static string Shorten(string? value) =>
+        string.IsNullOrEmpty(value) ? "(empty)" : value.Length <= 60 ? value : value[..60] + "...";
+
+    private async Task LoadTypesAsync(ReportFormViewModel model, int currentTypeId)
+    {
+        model.EmergencyTypes = await _db.EmergencyTypes.AsNoTracking()
+            .Where(t => t.IsActive || t.EmergencyTypeId == currentTypeId)
+            .OrderBy(t => t.EmergencyTypeId)
+            .Select(t => new SelectListItem { Value = t.EmergencyTypeId.ToString(), Text = t.Name })
+            .ToListAsync();
     }
 
     // ---------- helpers ----------

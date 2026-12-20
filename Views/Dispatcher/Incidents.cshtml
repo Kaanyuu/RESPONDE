@@ -200,6 +200,12 @@
                     }
                 </div>
             }
+
+            @if (d.Status != ReportStatus.Resolved && d.Status != ReportStatus.FalseReport)
+            {
+                <a class="details__edit" asp-controller="Dispatcher" asp-action="EditReport"
+                   asp-route-id="@d.ReportId" asp-route-q="@Model.Query">Edit report details</a>
+            }
         }
         else
         {
