@@ -410,3 +410,44 @@
   font-weight: 600;
   text-decoration: underline;
 }
+
+/* ---------- Details Panel: Resolve ---------- */
+.ticket__ready {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--status-active-bg);
+  color: var(--status-active-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.ticket__teams {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.resolve {
+  margin-bottom: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--status-active-bg);
+}
+.resolve .details__box-label {
+  color: var(--status-active-text);
+  margin-bottom: 2px;
+}
+.resolve__text {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--status-active-text);
+}
+.resolve .input {
+  margin-bottom: 10px;
+}
+.resolve__wait {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+}

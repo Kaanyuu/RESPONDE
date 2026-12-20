@@ -49,7 +49,11 @@ public class DispatcherController : Controller
                 Location = r.IncidentLoc,
                 Status = r.Status,
                 CreatedAt = r.CreatedAt,
-                UpdatedAt = r.UpdatedAt
+                UpdatedAt = r.UpdatedAt,
+                TeamsTotal = r.Assignments.Count(),
+                TeamsDone = r.Assignments.Count(a => a.AssignmentStatus == AssignmentStatus.Completed
+                                                  || a.AssignmentStatus == AssignmentStatus.FalseReport),
+                HasCompleted = r.Assignments.Any(a => a.AssignmentStatus == AssignmentStatus.Completed)
             })
             .ToListAsync();
 
@@ -65,10 +69,12 @@ public class DispatcherController : Controller
         foreach (var col in columns)
         {
             var inColumn = cards.Where(c => col.Statuses.Contains(c.Status));
-            col.Cards = (col.OldestFirst
-                    ? inColumn.OrderBy(c => c.CreatedAt)
-                    : inColumn.OrderByDescending(c => c.UpdatedAt ?? c.CreatedAt))
-                .ToList();
+            IEnumerable<IncidentCardViewModel> ordered = col.OldestFirst
+                ? inColumn.OrderBy(c => c.CreatedAt)
+                : col.Css == "progress"
+                    ? inColumn.OrderByDescending(c => c.ReadyToResolve).ThenByDescending(c => c.UpdatedAt ?? c.CreatedAt)
+                    : inColumn.OrderByDescending(c => c.UpdatedAt ?? c.CreatedAt);
+            col.Cards = ordered.ToList();
         }
 
         IncidentDetailsViewModel? selected = null;
@@ -247,6 +253,94 @@ public class DispatcherController : Controller
         {
             _logger.LogError(ex, "Failed to assign teams to report {ReportId}", id);
             TempData["FlashError"] = "Could not assign the selected teams. Please try again.";
+        }
+
+        return RedirectToAction(nameof(Incidents), new { id, q });
+    }
+
+    // =====================================================================
+    //  RESOLVE
+    // =====================================================================
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Resolve(int id, string? notes, string? q)
+    {
+        notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        if (notes is { Length: > 500 }) notes = notes[..500];
+
+        var info = await _db.EmergencyReports.AsNoTracking()
+            .Where(r => r.ReportId == id)
+            .Select(r => new
+            {
+                r.ReferenceCode,
+                r.Status,
+                Open = r.Assignments.Count(a => a.AssignmentStatus != AssignmentStatus.Completed
+                                             && a.AssignmentStatus != AssignmentStatus.FalseReport),
+                Completed = r.Assignments.Count(a => a.AssignmentStatus == AssignmentStatus.Completed)
+            })
+            .FirstOrDefaultAsync();
+
+        if (info is null) return NotFound();
+
+        if (info.Status is ReportStatus.Resolved or ReportStatus.FalseReport)
+        {
+            TempData["FlashError"] = $"{info.ReferenceCode} is already closed.";
+            return RedirectToAction(nameof(Incidents), new { id, q });
+        }
+
+        if (info.Open > 0)
+        {
+            TempData["FlashError"] = $"{info.ReferenceCode} still has {info.Open} {(info.Open == 1 ? "team" : "teams")} working. It can be resolved once every team has finished.";
+            return RedirectToAction(nameof(Incidents), new { id, q });
+        }
+
+        if (info.Status != ReportStatus.InProgress || info.Completed == 0)
+        {
+            TempData["FlashError"] = $"{info.ReferenceCode} isn't ready to resolve yet.";
+            return RedirectToAction(nameof(Incidents), new { id, q });
+        }
+
+        var now = (DateTime?)DateTime.UtcNow;
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            var updated = await _db.EmergencyReports
+                .Where(r => r.ReportId == id
+                         && r.Status == ReportStatus.InProgress
+                         && !r.Assignments.Any(a => a.AssignmentStatus != AssignmentStatus.Completed
+                                                 && a.AssignmentStatus != AssignmentStatus.FalseReport)
+                         && r.Assignments.Any(a => a.AssignmentStatus == AssignmentStatus.Completed))
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.Status, ReportStatus.Resolved)
+                    .SetProperty(r => r.UpdatedAt, now));
+
+            if (updated == 0)
+            {
+                await tx.RollbackAsync();
+                TempData["FlashError"] = $"{info.ReferenceCode} changed just now and can no longer be resolved. Please review it.";
+                return RedirectToAction(nameof(Incidents), new { id, q });
+            }
+
+            _db.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId(),
+                Action = "ReportResolved",
+                EntityName = nameof(EmergencyReport),
+                EntityId = id.ToString(),
+                Details = notes is null
+                    ? $"{info.ReferenceCode} resolved"
+                    : $"{info.ReferenceCode} resolved. Note: {notes}"
+            });
+
+            await _db.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            TempData["Flash"] = $"{info.ReferenceCode} confirmed as resolved.";
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to resolve report {ReportId}", id);
+            TempData["FlashError"] = "Could not resolve the ticket. Please try again.";
         }
 
         return RedirectToAction(nameof(Incidents), new { id, q });

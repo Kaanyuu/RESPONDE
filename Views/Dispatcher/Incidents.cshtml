@@ -59,6 +59,14 @@
                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
                                     <span>@c.Location</span>
                                 </p>
+                                @if (c.ReadyToResolve)
+                                {
+                                    <span class="ticket__ready">Ready to resolve</span>
+                                }
+                                else if (c.TeamsTotal > 0 && (c.Status == ReportStatus.Dispatched || c.Status == ReportStatus.InProgress))
+                                {
+                                    <span class="ticket__teams">@c.TeamsDone of @c.TeamsTotal @(c.TeamsTotal == 1 ? "team" : "teams") done</span>
+                                }
                                 @if (col.Css == "closed")
                                 {
                                     <span class="badge @IncidentFormat.StatusBadge(c.Status)">@IncidentFormat.StatusLabel(c.Status)</span>
@@ -121,6 +129,30 @@
                         }
                     </ul>
                 </div>
+            }
+
+            @if (d.ReadyToResolve)
+            {
+                <div class="resolve">
+                    <span class="details__box-label">Ready to resolve</span>
+                    <p class="resolve__text">All assigned teams have finished. Confirm that the incident has been addressed to close this ticket.</p>
+                    <form method="post" asp-controller="Dispatcher" asp-action="Resolve"
+                          asp-route-id="@d.ReportId" asp-route-q="@Model.Query">
+                        <textarea name="notes" class="input" rows="2" maxlength="500" placeholder="Resolution note (optional)"></textarea>
+                        <button type="submit" class="btn btn-teal btn-block"
+                                onclick="return confirm('Confirm that this incident has been addressed? The ticket will be closed as Resolved.');">
+                            Confirm resolved
+                        </button>
+                    </form>
+                </div>
+            }
+            else if ((d.Status == ReportStatus.Dispatched || d.Status == ReportStatus.InProgress)
+                     && d.Assignments.Count > 0 && d.TeamsDone < d.Assignments.Count)
+            {
+                <p class="resolve__wait">
+                    @(d.Assignments.Count - d.TeamsDone) of @d.Assignments.Count @(d.Assignments.Count == 1 ? "team" : "teams") still working.
+                    You can resolve this ticket once every team has finished.
+                </p>
             }
 
             @if (d.Status == ReportStatus.Submitted)

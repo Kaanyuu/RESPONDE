@@ -10,6 +10,13 @@ public class IncidentCardViewModel
     public ReportStatus Status { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
+
+    public int TeamsTotal { get; set; }         
+    public int TeamsDone { get; set; }           
+    public bool HasCompleted { get; set; }       
+
+    public bool ReadyToResolve => Status == ReportStatus.InProgress && TeamsTotal > 0
+                                  && TeamsDone == TeamsTotal && HasCompleted;
 }
 
 public class BoardColumn
@@ -41,8 +48,16 @@ public class IncidentDetailsViewModel
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public List<AssignmentLine> Assignments { get; set; } = new();
+
     public bool CanAssign => Status is ReportStatus.Verified or ReportStatus.Dispatched or ReportStatus.InProgress;
+
+    public int TeamsDone => Assignments.Count(a => a.Status is AssignmentStatus.Completed or AssignmentStatus.FalseReport);
+
+    public bool ReadyToResolve => Status == ReportStatus.InProgress && Assignments.Count > 0
+                                  && TeamsDone == Assignments.Count
+                                  && Assignments.Any(a => a.Status == AssignmentStatus.Completed);
 }
+
 
 public class TeamOption
 {
@@ -59,7 +74,6 @@ public class IncidentsBoardViewModel
     public string? Query { get; set; }
     public List<TeamOption> AvailableTeams { get; set; } = new();
 }
-
 public static class IncidentFormat
 {
     public static string StatusLabel(ReportStatus s) => s switch
