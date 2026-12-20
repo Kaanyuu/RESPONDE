@@ -1,0 +1,38 @@
+@model List<Responde.Models.ResponderTicketCard>
+@{
+    ViewData["Title"] = "Assignments";
+    ViewData["ActiveNav"] = "assignments";
+}
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="flash flash--ok" role="status">@flash</div>
+}
+@if (TempData["FlashError"] is string flashError)
+{
+    <div class="flash flash--err" role="alert">@flashError</div>
+}
+
+<div class="rlist">
+    <p class="rlist__lead">Your team’s open tickets. You’ll get an alert here as soon as dispatch assigns you a new one.</p>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <span class="empty-state__icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+            </span>
+            <p><strong>No active assignments</strong></p>
+            <p class="empty-state__sub">Your team is on standby. New requests will appear here automatically.</p>
+        </div>
+    }
+    else
+    {
+        <div class="rlist__items">
+            @foreach (var c in Model)
+            {
+                <partial name="_TicketCard" model="c" />
+            }
+        </div>
+    }
+</div>

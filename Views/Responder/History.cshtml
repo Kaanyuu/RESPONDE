@@ -1,0 +1,29 @@
+@model List<Responde.Models.ResponderTicketCard>
+@{
+    ViewData["Title"] = "History";
+    ViewData["ActiveNav"] = "history";
+}
+
+<div class="rlist">
+    <p class="rlist__lead">Tickets your team has closed, either completed or marked as a false report. Showing the latest 50.</p>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <span class="empty-state__icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+            <p><strong>Nothing here yet</strong></p>
+            <p class="empty-state__sub">Closed tickets will be listed here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="rlist__items">
+            @foreach (var c in Model)
+            {
+                <partial name="_TicketCard" model="c" />
+            }
+        </div>
+    }
+</div>

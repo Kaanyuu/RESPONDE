@@ -1,0 +1,108 @@
+@{
+    var active = ViewData["ActiveNav"] as string;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - RESPONDE</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/responder.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="dash-body">
+    <div class="dash">
+
+        <aside class="sidebar">
+            <a class="sidebar__brand" asp-controller="Responder" asp-action="Assignments">
+                <span class="sidebar__mark" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+                </span>
+                <span class="sidebar__brand-text">
+                    <span class="sidebar__brand-name">RESPONDE</span>
+                    <span class="sidebar__brand-tag">DISASTER RESPONSE NETWORK</span>
+                </span>
+            </a>
+
+            <p class="sidebar__section">Operations</p>
+            <nav class="sidebar__nav">
+                <a class="sidebar__link @(active == "assignments" ? "is-active" : "")" asp-controller="Responder" asp-action="Assignments">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 012-2h12a2 2 0 012 2v3a2 2 0 000 4v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3a2 2 0 000-4V7z"/><path d="M9 9h6M9 15h6"/></svg>
+                    <span>Assignments</span>
+                </a>
+                <a class="sidebar__link @(active == "history" ? "is-active" : "")" asp-controller="Responder" asp-action="History">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    <span>History</span>
+                </a>
+            </nav>
+        </aside>
+
+        <div class="dash__main">
+            <header class="topbar">
+                <div>
+                    <h1 class="topbar__title">@ViewData["Title"]</h1>
+                    @if (ViewData["Subtitle"] is string subtitle)
+                    {
+                        <p class="topbar__sub">@subtitle</p>
+                    }
+                </div>
+                <div class="topbar__right">
+                    @await Component.InvokeAsync("StaffChip")
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="topbar__logout">
+                        <button type="submit" class="btn btn-outline">Sign out</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="dash__content">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    @* ---------- New assignment alert (filled in by responder-alerts.js) ---------- *@
+    <div id="alert-config" hidden
+         data-poll-url="@Url.Action("NewAssignments", "Responder")"
+         data-ack-url="@Url.Action("Acknowledge", "Responder")"
+         data-view-url="@Url.Action("Assignment", "Responder")"
+         data-list-url="@Url.Action("Assignments", "Responder")"></div>
+    <form id="alert-token" hidden>@Html.AntiForgeryToken()</form>
+
+    <div id="alert-modal" class="alert-overlay" hidden role="alertdialog" aria-modal="true"
+         aria-labelledby="alert-type" aria-describedby="alert-desc">
+        <div class="alert-dialog">
+            <div class="alert-dialog__top">
+                <span class="alert-dialog__pill">New response request</span>
+                <span class="alert-dialog__more" id="alert-more" hidden></span>
+            </div>
+            <h2 class="alert-dialog__type" id="alert-type"></h2>
+            <p class="alert-dialog__code" id="alert-code"></p>
+
+            <dl class="alert-dialog__list">
+                <div>
+                    <dt>Location</dt>
+                    <dd id="alert-location"></dd>
+                </div>
+                <div>
+                    <dt>Reporter</dt>
+                    <dd id="alert-reporter"></dd>
+                </div>
+                <div>
+                    <dt>Details</dt>
+                    <dd id="alert-desc" class="alert-dialog__desc"></dd>
+                </div>
+            </dl>
+
+            <div class="alert-dialog__actions">
+                <button type="button" class="btn btn-coral" id="alert-view">View ticket</button>
+                <button type="button" class="btn btn-outline" id="alert-dismiss">Dismiss</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/js/responder-alerts.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

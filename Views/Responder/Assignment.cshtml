@@ -1,0 +1,116 @@
+@model Responde.Models.ResponderTicketDetails
+@{
+    ViewData["Title"] = Model.ReferenceCode;
+    ViewData["ActiveNav"] = Model.IsActive ? "assignments" : "history";
+}
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="flash flash--ok" role="status">@flash</div>
+}
+@if (TempData["FlashError"] is string flashError)
+{
+    <div class="flash flash--err" role="alert">@flashError</div>
+}
+
+<a class="back-link" asp-controller="Responder" asp-action="@(Model.IsActive ? "Assignments" : "History")">
+    ← Back to @(Model.IsActive ? "assignments" : "history")
+</a>
+
+<div class="ticket-page">
+
+    <section class="ticket-card">
+        <div class="ticket-card__head">
+            <div>
+                <span class="ticket-card__code">@Model.ReferenceCode · Assigned @IncidentFormat.TimeAgo(Model.AssignedAt)</span>
+                <h2 class="ticket-card__title">@Model.EmergencyType</h2>
+            </div>
+            <span class="badge @IncidentFormat.AssignmentBadge(Model.Status)">@IncidentFormat.AssignmentLabel(Model.Status)</span>
+        </div>
+
+        <dl class="ticket-card__facts">
+            <div>
+                <dt>Location</dt>
+                <dd>@Model.IncidentLoc</dd>
+            </div>
+            <div>
+                <dt>Reporter contact</dt>
+                <dd>
+                    @(string.IsNullOrWhiteSpace(Model.ReporterName) ? "Name not given" : Model.ReporterName)
+                    @if (!string.IsNullOrWhiteSpace(Model.ContactNumber))
+                    {
+                        <text> · </text><a href="tel:@Model.ContactNumber">@Model.ContactNumber</a>
+                    }
+                </dd>
+            </div>
+            <div>
+                <dt>Reported</dt>
+                <dd>@TrackedReport.FormatPh(Model.ReportCreatedAt)</dd>
+            </div>
+        </dl>
+
+        <div class="ticket-card__box">
+            <span class="ticket-card__box-label">Report details</span>
+            <p>@Model.IncidentDescription</p>
+        </div>
+
+        @if (Model.OtherTeams.Count > 0)
+        {
+            <div class="ticket-card__others">
+                <span class="ticket-card__box-label">Other teams on this ticket</span>
+                <ul>
+                    @foreach (var t in Model.OtherTeams)
+                    {
+                        <li>
+                            <span>@t.TeamName</span>
+                            <span class="badge @IncidentFormat.AssignmentBadge(t.Status)">@IncidentFormat.AssignmentLabel(t.Status)</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @if (Model.IsActive && Model.NextStatus is AssignmentStatus next)
+        {
+            <form method="post" asp-controller="Responder" asp-action="UpdateStatus" asp-route-id="@Model.AssignmentId" class="ticket-actions">
+                <label class="field__label" for="notes">Add a note for the dispatcher (optional)</label>
+                <textarea id="notes" name="notes" class="input" rows="2" maxlength="1000"
+                          placeholder="e.g. Water is waist-deep, we need a second boat"></textarea>
+
+                <button type="submit" name="status" value="@next" class="btn btn-coral btn-block"
+                        onclick="@(next == AssignmentStatus.Completed ? "return confirm('Mark this ticket as completed?');" : null)">
+                    @Model.NextLabel
+                </button>
+
+                <button type="submit" name="status" value="FalseReport" class="btn btn-outline btn-block btn-false"
+                        onclick="return confirm('Mark this ticket as a false report? This closes it for your team.');">
+                    This is a false report
+                </button>
+            </form>
+        }
+        else
+        {
+            <div class="ticket-closed">
+                This ticket is closed for your team (@IncidentFormat.AssignmentLabel(Model.Status)).
+            </div>
+        }
+    </section>
+
+    <aside class="timeline-card">
+        <h2 class="timeline-card__title">Response timeline</h2>
+        <ol class="timeline">
+            @foreach (var item in Model.Timeline)
+            {
+                <li class="timeline__item @(item.Done ? "is-done" : "is-pending")">
+                    <span class="timeline__time">@(item.At is DateTime at ? ResponderFormat.When(at) : "Now")</span>
+                    <span class="timeline__title">@item.Title</span>
+                    @if (!string.IsNullOrWhiteSpace(item.Notes))
+                    {
+                        <span class="timeline__notes">@item.Notes</span>
+                    }
+                </li>
+            }
+        </ol>
+    </aside>
+
+</div>
