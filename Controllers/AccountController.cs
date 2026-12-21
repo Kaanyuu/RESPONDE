@@ -59,9 +59,14 @@ public class AccountController : Controller
 
             if (result.IsLockedOut)
             {
-                _logger.LogWarning("User {Email} is locked out", user.Email);
-                await LogAsync(user.Id, "SignInFailed", "Account locked after too many failed attempts");
-                ModelState.AddModelError(string.Empty, "Too many failed attempts. Please try again in a few minutes.");
+                var deactivated = AccountState.IsDeactivated(user.LockoutEnd);
+                _logger.LogWarning("User {Email} is locked out (deactivated: {Deactivated})", user.Email, deactivated);
+                await LogAsync(user.Id, "SignInFailed",
+                    deactivated ? "Account is deactivated" : "Account locked after too many failed attempts");
+
+                ModelState.AddModelError(string.Empty, deactivated
+                    ? "This account has been deactivated. Please contact an administrator."
+                    : "Too many failed attempts. Please try again in a few minutes.");
                 model.Password = string.Empty;
                 return View(model);
             }

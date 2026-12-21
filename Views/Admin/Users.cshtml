@@ -1,0 +1,73 @@
+@model Responde.Models.UsersListViewModel
+@{
+    ViewData["Title"] = "Users";
+    ViewData["Subtitle"] = "Staff accounts, roles and teams";
+    ViewData["ActiveNav"] = "users";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="flash flash--ok" role="status">@flash</div>
+}
+@if (TempData["FlashError"] is string flashError)
+{
+    <div class="flash flash--err" role="alert">@flashError</div>
+}
+
+<div class="users-toolbar">
+    <form method="get" asp-controller="Admin" asp-action="Users" class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="search" name="q" value="@Model.Q" class="search__input" placeholder="Search name or email" aria-label="Search users" />
+    </form>
+    <a class="btn btn-teal" asp-controller="Admin" asp-action="CreateUser">+ Add user</a>
+</div>
+
+<div class="table-wrap">
+    <table class="audit-table">
+        <thead>
+            <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>Team</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Users.Count == 0)
+            {
+                <tr><td colspan="5" class="audit-empty">No users found.</td></tr>
+            }
+            @foreach (var u in Model.Users)
+            {
+                <tr>
+                    <td>
+                        <strong>@u.FullName</strong>
+                        @if (u.UserId == Model.CurrentUserId)
+                        {
+                            <span class="you-tag">You</span>
+                        }
+                        <span class="audit-role">@u.Email</span>
+                    </td>
+                    <td><span class="badge @UserFormat.RoleBadge(u.Role)">@u.Role</span></td>
+                    <td>@(u.TeamName ?? "—")</td>
+                    <td>
+                        @if (u.IsDeactivated)
+                        {
+                            <span class="badge badge-neutral">Deactivated</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-active">Active</span>
+                        }
+                    </td>
+                    <td class="nowrap"><a asp-controller="Admin" asp-action="EditUser" asp-route-id="@u.UserId">Edit</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,137 @@
+@model Responde.Models.EditUserViewModel
+@{
+    ViewData["Title"] = "Edit user";
+    ViewData["Subtitle"] = Model.Email;
+    ViewData["ActiveNav"] = "users";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="flash flash--ok" role="status">@flash</div>
+}
+@if (TempData["FlashError"] is string flashError)
+{
+    <div class="flash flash--err" role="alert">@flashError</div>
+}
+
+<a class="back-link" asp-controller="Admin" asp-action="Users">← Back to users</a>
+
+<div class="admin-stack">
+
+    @* ---------- profile ---------- *@
+    <section class="form-card">
+        <div class="form-card__head">
+            <h2>Profile</h2>
+            @if (Model.IsDeactivated)
+            {
+                <span class="badge badge-neutral">Deactivated</span>
+            }
+            else
+            {
+                <span class="badge badge-active">Active</span>
+            }
+        </div>
+
+        <form asp-controller="Admin" asp-action="EditUser" method="post" data-password-tools>
+            <input type="hidden" asp-for="UserId" />
+            <div asp-validation-summary="ModelOnly" class="form-alert"></div>
+
+            <div class="field">
+                <label asp-for="FullName" class="field__label">Full name <span class="req">*</span></label>
+                <input asp-for="FullName" class="input" />
+                <span asp-validation-for="FullName" class="field__error"></span>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="Role" class="field__label">Role <span class="req">*</span></label>
+                    @if (Model.IsSelf)
+                    {
+                        <input type="hidden" asp-for="Role" />
+                        <input class="input" value="@Model.Role" disabled />
+                        <span class="form-hint">You can't change your own role.</span>
+                    }
+                    else
+                    {
+                        <select asp-for="Role" asp-items="Model.Roles" class="input" data-role-select></select>
+                        <span asp-validation-for="Role" class="field__error"></span>
+                    }
+                </div>
+                <div class="field" data-team-field>
+                    <label asp-for="TeamId" class="field__label">Rescue team <span class="req">*</span></label>
+                    <select asp-for="TeamId" asp-items="Model.Teams" class="input">
+                        <option value="">Select a team</option>
+                    </select>
+                    <span asp-validation-for="TeamId" class="field__error"></span>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-teal">Save changes</button>
+            </div>
+        </form>
+    </section>
+
+    @* ---------- password ---------- *@
+    <section class="form-card">
+        <div class="form-card__head"><h2>Reset password</h2></div>
+        <form asp-controller="Admin" asp-action="ResetPassword" asp-route-id="@Model.UserId" method="post" data-password-tools>
+            <div class="field-row">
+                <div class="field">
+                    <label class="field__label" for="newPassword">New password</label>
+                    <input id="newPassword" name="newPassword" type="password" class="input" autocomplete="new-password" data-pw />
+                </div>
+                <div class="field">
+                    <label class="field__label" for="confirmPassword">Confirm new password</label>
+                    <input id="confirmPassword" name="confirmPassword" type="password" class="input" autocomplete="new-password" data-pw />
+                </div>
+            </div>
+            <div class="pw-tools">
+                <button type="button" class="btn btn-outline" data-pw-generate>Generate password</button>
+                <label class="check"><input type="checkbox" data-pw-show /> <span>Show passwords</span></label>
+            </div>
+            <p class="form-hint">There's no "change my password" page for staff yet, so this is how a forgotten password gets fixed. Give the new password to the person privately.</p>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-outline">Reset password</button>
+            </div>
+        </form>
+    </section>
+
+    @* ---------- status ---------- *@
+    <section class="form-card">
+        <div class="form-card__head"><h2>Account status</h2></div>
+
+        @if (Model.IsSelf)
+        {
+            <p class="form-hint">You can't deactivate your own account.</p>
+        }
+        else if (Model.IsDeactivated)
+        {
+            <p class="form-hint">This account is deactivated and cannot sign in.</p>
+            <form asp-controller="Admin" asp-action="SetActive" asp-route-id="@Model.UserId" method="post">
+                <input type="hidden" name="active" value="true" />
+                <button type="submit" class="btn btn-teal">Reactivate account</button>
+            </form>
+        }
+        else
+        {
+            <p class="form-hint">Deactivating blocks sign-in right away and ends any session they have open. Their history and tickets are kept.</p>
+            <form asp-controller="Admin" asp-action="SetActive" asp-route-id="@Model.UserId" method="post">
+                <input type="hidden" name="active" value="false" />
+                <button type="submit" class="btn btn-outline btn-false"
+                        onclick="return confirm('Deactivate this account? They will no longer be able to sign in.');">Deactivate account</button>
+            </form>
+        }
+    </section>
+
+</div>
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/admin-users.js" asp-append-version="true"></script>
+}

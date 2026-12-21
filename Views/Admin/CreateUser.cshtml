@@ -1,0 +1,75 @@
+@model Responde.Models.CreateUserViewModel
+@{
+    ViewData["Title"] = "Add user";
+    ViewData["Subtitle"] = "Create a staff account";
+    ViewData["ActiveNav"] = "users";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<section class="form-card">
+    <form asp-controller="Admin" asp-action="CreateUser" method="post" data-password-tools>
+        <div asp-validation-summary="ModelOnly" class="form-alert"></div>
+
+        <div class="field">
+            <label asp-for="FullName" class="field__label">Full name <span class="req">*</span></label>
+            <input asp-for="FullName" class="input" autocomplete="off" />
+            <span asp-validation-for="FullName" class="field__error"></span>
+        </div>
+
+        <div class="field">
+            <label asp-for="Email" class="field__label">Email (used to sign in) <span class="req">*</span></label>
+            <input asp-for="Email" class="input" autocomplete="off" />
+            <span asp-validation-for="Email" class="field__error"></span>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label asp-for="Role" class="field__label">Role <span class="req">*</span></label>
+                <select asp-for="Role" asp-items="Model.Roles" class="input" data-role-select>
+                    <option value="">Select a role</option>
+                </select>
+                <span asp-validation-for="Role" class="field__error"></span>
+            </div>
+            <div class="field" data-team-field>
+                <label asp-for="TeamId" class="field__label">Rescue team <span class="req">*</span></label>
+                <select asp-for="TeamId" asp-items="Model.Teams" class="input">
+                    <option value="">Select a team</option>
+                </select>
+                <span asp-validation-for="TeamId" class="field__error"></span>
+            </div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label asp-for="Password" class="field__label">Password <span class="req">*</span></label>
+                <input asp-for="Password" class="input" autocomplete="new-password" data-pw />
+                <span asp-validation-for="Password" class="field__error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="ConfirmPassword" class="field__label">Confirm password <span class="req">*</span></label>
+                <input asp-for="ConfirmPassword" class="input" autocomplete="new-password" data-pw />
+                <span asp-validation-for="ConfirmPassword" class="field__error"></span>
+            </div>
+        </div>
+
+        <div class="pw-tools">
+            <button type="button" class="btn btn-outline" data-pw-generate>Generate password</button>
+            <label class="check"><input type="checkbox" data-pw-show /> <span>Show passwords</span></label>
+        </div>
+        <p class="form-hint">At least 8 characters with an uppercase letter, a lowercase letter, a digit and a symbol. Give the password to the person privately.</p>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-teal">Create account</button>
+            <a class="btn btn-outline" asp-controller="Admin" asp-action="Users">Cancel</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/admin-users.js" asp-append-version="true"></script>
+}

@@ -1,3 +1,7 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using Microsoft.AspNetCore.Mvc.Rendering;
+
 namespace Responde.Models;
 
 public record UserOption(Guid Id, string Name);
@@ -43,6 +47,11 @@ public static class AuditFormat
         "TeamsAssigned" => "Teams assigned",
         "AssignmentStatusChanged" => "Assignment status changed",
         "ReportResolved" => "Report resolved",
+        "UserCreated" => "User created",
+        "UserUpdated" => "User updated",
+        "UserDeactivated" => "User deactivated",
+        "UserReactivated" => "User reactivated",
+        "PasswordReset" => "Password reset",
         "SignedIn" => "Signed in",
         "SignedOut" => "Signed out",
         "SignInFailed" => "Sign-in failed",
@@ -51,10 +60,100 @@ public static class AuditFormat
 
     public static string ActionBadge(string action) => action switch
     {
-        "SignInFailed" => "badge-critical",
+        "SignInFailed" or "UserDeactivated" => "badge-critical",
+        "UserCreated" or "UserUpdated" or "UserReactivated" or "PasswordReset" => "badge-warning",
         "ReportResolved" => "badge-active",
         "ReportEdited" => "badge-warning",
         "SignedIn" or "SignedOut" => "badge-neutral",
         _ => "badge-info"
     };
+}
+
+
+// ---------------------------------------------------------------------
+//  Users
+// ---------------------------------------------------------------------
+
+public static class AccountState
+{
+    public static readonly DateTimeOffset DeactivatedUntil = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    public static readonly DateTimeOffset Threshold = new(2099, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    public static bool IsDeactivated(DateTimeOffset? lockoutEnd) => lockoutEnd is { } e && e >= Threshold;
+}
+
+public static class UserFormat
+{
+    public static string RoleBadge(UserRole role) => role switch
+    {
+        UserRole.Admin => "badge-warning",
+        UserRole.Dispatcher => "badge-info",
+        _ => "badge-active"
+    };
+}
+
+public class UserRowViewModel
+{
+    public Guid UserId { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public UserRole Role { get; set; }
+    public string? TeamName { get; set; }
+    public DateTimeOffset? LockoutEnd { get; set; }
+    public bool IsDeactivated => AccountState.IsDeactivated(LockoutEnd);
+}
+
+public class UsersListViewModel
+{
+    public List<UserRowViewModel> Users { get; set; } = new();
+    public string? Q { get; set; }
+    public Guid CurrentUserId { get; set; }
+}
+
+// Fields shared by "create" and "edit"
+public class StaffFormBase
+{
+    [Required(ErrorMessage = "Please enter the full name.")]
+    [StringLength(100, ErrorMessage = "Name must be 100 characters or fewer.")]
+    [Display(Name = "Full name")]
+    public string FullName { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Please choose a role.")]
+    public UserRole? Role { get; set; }
+
+    public int? TeamId { get; set; }
+
+    [ValidateNever]
+    public List<SelectListItem> Teams { get; set; } = new();
+
+    [ValidateNever]
+    public List<SelectListItem> Roles { get; } = Enum.GetValues<UserRole>()
+        .Select(r => new SelectListItem(r.ToString(), r.ToString())).ToList();
+}
+
+public class CreateUserViewModel : StaffFormBase
+{
+    [Required(ErrorMessage = "Please enter an email address.")]
+    [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
+    [StringLength(256)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Please enter a password.")]
+    [DataType(DataType.Password)]
+    public string Password { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Please confirm the password.")]
+    [DataType(DataType.Password)]
+    [Compare(nameof(Password), ErrorMessage = "The two passwords don't match.")]
+    [Display(Name = "Confirm password")]
+    public string ConfirmPassword { get; set; } = string.Empty;
+}
+
+public class EditUserViewModel : StaffFormBase
+{
+    public Guid UserId { get; set; }
+
+    public string? Email { get; set; }
+    public bool IsSelf { get; set; }
+    public bool IsDeactivated { get; set; }
 }
