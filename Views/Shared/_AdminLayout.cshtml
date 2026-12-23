@@ -7,6 +7,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - RESPONDE</title>
+    <link rel="icon" type="image/png" href="~/images/Icon.png" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/images/Icon.png" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
@@ -17,7 +19,7 @@
         <aside class="sidebar">
             <a class="sidebar__brand" asp-controller="Admin" asp-action="Index">
                 <span class="sidebar__mark" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+                    <img src="~/images/Icon.png" alt="" width="36" height="36" />
                 </span>
                 <span class="sidebar__brand-text">
                     <span class="sidebar__brand-name">RESPONDE</span>
