@@ -472,4 +472,301 @@ public class AdminController : Controller
         foreach (var message in result.Errors.Select(e => e.Description).Distinct())
             ModelState.AddModelError(string.Empty, message);
     }
+
+    // =====================================================================
+    //  RESCUE TEAMS MANAGEMENT  /Admin/Teams
+    // =====================================================================
+    [HttpGet]
+    public async Task<IActionResult> Teams()
+    {
+        var teams = await _db.RescueTeams.AsNoTracking()
+            .OrderBy(t => t.TeamName)
+            .Select(t => new TeamRowViewModel
+            {
+                TeamId = t.TeamId,
+                TeamName = t.TeamName,
+                TeamDescription = t.TeamDescription,
+                Availability = t.AvailabilityStatus,
+                MemberCount = t.Members.Count,
+                OpenAssignments = t.Assignments.Count(a => a.AssignmentStatus != AssignmentStatus.Completed
+                                                        && a.AssignmentStatus != AssignmentStatus.FalseReport)
+            })
+            .ToListAsync();
+
+        return View(new AdminTeamsViewModel { Teams = teams });
+    }
+
+    [HttpGet]
+    public IActionResult CreateTeam() =>
+        View("TeamForm", new TeamFormViewModel { Availability = TeamAvailability.Available });
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateTeam(TeamFormViewModel model)
+    {
+        var name = model.TeamName.Trim();
+
+        if (await _db.RescueTeams.AnyAsync(t => t.TeamName.ToLower() == name.ToLower()))
+            ModelState.AddModelError(nameof(model.TeamName), "A team with this name already exists.");
+
+        if (!ModelState.IsValid) return View("TeamForm", model);
+
+        var availability = model.Availability == TeamAvailability.Offline ? TeamAvailability.Offline : TeamAvailability.Available;
+        var description = string.IsNullOrWhiteSpace(model.TeamDescription) ? null : model.TeamDescription.Trim();
+
+        try
+        {
+           
+            await SyncIdentitySequenceAsync("RescueTeams", "TeamId");
+
+            _db.RescueTeams.Add(new RescueTeam
+            {
+                TeamName = name,
+                TeamDescription = description,
+                AvailabilityStatus = availability
+            });
+
+            _db.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId(),
+                Action = "TeamCreated",
+                EntityName = nameof(RescueTeam),
+                Details = $"Created team '{name}' ({availability})"
+            });
+
+            await _db.SaveChangesAsync();
+            TempData["Flash"] = $"Team '{name}' created. Add responders to it from the Users page.";
+            return RedirectToAction(nameof(Teams));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to create team {Name}", name);
+            ModelState.AddModelError(string.Empty, "Could not create the team. Please try again.");
+            return View("TeamForm", model);
+        }
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditTeam(int id)
+    {
+        var team = await _db.RescueTeams.AsNoTracking().FirstOrDefaultAsync(t => t.TeamId == id);
+        if (team is null) return NotFound();
+
+        var model = new TeamFormViewModel
+        {
+            TeamId = team.TeamId,
+            TeamName = team.TeamName,
+            TeamDescription = team.TeamDescription,
+            Availability = team.AvailabilityStatus
+        };
+        await FillTeamExtrasAsync(model, team.TeamId);
+        return View("TeamForm", model);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditTeam(TeamFormViewModel model)
+    {
+        var team = await _db.RescueTeams.FirstOrDefaultAsync(t => t.TeamId == model.TeamId);
+        if (team is null) return NotFound();
+
+        await FillTeamExtrasAsync(model, team.TeamId);
+
+        var name = model.TeamName.Trim();
+        var description = string.IsNullOrWhiteSpace(model.TeamDescription) ? null : model.TeamDescription.Trim();
+
+        if (await _db.RescueTeams.AnyAsync(t => t.TeamId != team.TeamId && t.TeamName.ToLower() == name.ToLower()))
+            ModelState.AddModelError(nameof(model.TeamName), "A team with this name already exists.");
+
+        if (!model.AvailabilityLocked
+            && model.Availability is not (TeamAvailability.Available or TeamAvailability.Offline))
+            ModelState.AddModelError(nameof(model.Availability), "Choose Available or Offline.");
+
+        if (!ModelState.IsValid) return View("TeamForm", model);
+
+        var changes = new List<string>();
+        if (team.TeamName != name) { changes.Add($"Name: '{team.TeamName}' -> '{name}'"); team.TeamName = name; }
+        if (team.TeamDescription != description) { changes.Add("Description changed"); team.TeamDescription = description; }
+
+        if (!model.AvailabilityLocked && team.AvailabilityStatus != model.Availability!.Value)
+        {
+            changes.Add($"Availability: {team.AvailabilityStatus} -> {model.Availability.Value}");
+            team.AvailabilityStatus = model.Availability.Value;
+        }
+
+        if (changes.Count == 0)
+        {
+            TempData["Flash"] = "No changes were made.";
+            return RedirectToAction(nameof(EditTeam), new { id = team.TeamId });
+        }
+
+        _db.AuditLogs.Add(new AuditLog
+        {
+            UserId = CurrentUserId(),
+            Action = "TeamUpdated",
+            EntityName = nameof(RescueTeam),
+            EntityId = team.TeamId.ToString(),
+            Details = $"{team.TeamName}: {string.Join("; ", changes)}"
+        });
+
+        try
+        {
+            await _db.SaveChangesAsync();
+            TempData["Flash"] = "Team saved.";
+            return RedirectToAction(nameof(EditTeam), new { id = team.TeamId });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to update team {TeamId}", team.TeamId);
+            ModelState.AddModelError(string.Empty, "Could not save the changes. Please try again.");
+            return View("TeamForm", model);
+        }
+    }
+
+    private async Task FillTeamExtrasAsync(TeamFormViewModel model, int teamId)
+    {
+        model.Members = await _db.UserProfiles.AsNoTracking()
+            .Where(p => p.TeamId == teamId)
+            .OrderBy(p => p.FullName)
+            .Select(p => new MemberLine(p.UserId, p.FullName))
+            .ToListAsync();
+
+        model.OpenAssignments = await _db.RescueAssignments.AsNoTracking()
+            .CountAsync(a => a.TeamId == teamId
+                          && a.AssignmentStatus != AssignmentStatus.Completed
+                          && a.AssignmentStatus != AssignmentStatus.FalseReport);
+    }
+
+    // =====================================================================
+    //  EMERGENCY TYPES MANAGEMENT  /Admin/EmergencyTypes
+    // =====================================================================
+    [HttpGet]
+    public async Task<IActionResult> EmergencyTypes()
+    {
+        var types = await _db.EmergencyTypes.AsNoTracking()
+            .OrderByDescending(t => t.IsActive).ThenBy(t => t.Name)
+            .Select(t => new EmergencyTypeRowViewModel
+            {
+                EmergencyTypeId = t.EmergencyTypeId,
+                Name = t.Name,
+                IsActive = t.IsActive,
+                ReportCount = t.Reports.Count
+            })
+            .ToListAsync();
+
+        return View(new AdminTypesViewModel { Types = types });
+    }
+
+    [HttpGet]
+    public IActionResult CreateType() => View("TypeForm", new EmergencyTypeFormViewModel());
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateType(EmergencyTypeFormViewModel model)
+    {
+        var name = model.Name.Trim();
+
+        if (await _db.EmergencyTypes.AnyAsync(t => t.Name.ToLower() == name.ToLower()))
+            ModelState.AddModelError(nameof(model.Name), "An emergency type with this name already exists.");
+
+        if (!ModelState.IsValid) return View("TypeForm", model);
+
+        try
+        {
+            await SyncIdentitySequenceAsync("EmergencyTypes", "EmergencyTypeId");
+
+            _db.EmergencyTypes.Add(new EmergencyType { Name = name, IsActive = true });
+            _db.AuditLogs.Add(new AuditLog
+            {
+                UserId = CurrentUserId(),
+                Action = "EmergencyTypeCreated",
+                EntityName = nameof(EmergencyType),
+                Details = $"Created emergency type '{name}'"
+            });
+
+            await _db.SaveChangesAsync();
+            TempData["Flash"] = $"'{name}' added. It now appears in the public report form.";
+            return RedirectToAction(nameof(EmergencyTypes));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to create emergency type {Name}", name);
+            ModelState.AddModelError(string.Empty, "Could not add the emergency type. Please try again.");
+            return View("TypeForm", model);
+        }
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditType(int id)
+    {
+        var type = await _db.EmergencyTypes.AsNoTracking().FirstOrDefaultAsync(t => t.EmergencyTypeId == id);
+        if (type is null) return NotFound();
+
+        return View("TypeForm", new EmergencyTypeFormViewModel
+        {
+            EmergencyTypeId = type.EmergencyTypeId,
+            Name = type.Name,
+            IsActive = type.IsActive
+        });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditType(EmergencyTypeFormViewModel model)
+    {
+        var type = await _db.EmergencyTypes.FirstOrDefaultAsync(t => t.EmergencyTypeId == model.EmergencyTypeId);
+        if (type is null) return NotFound();
+
+        var name = model.Name.Trim();
+
+        if (await _db.EmergencyTypes.AnyAsync(t => t.EmergencyTypeId != type.EmergencyTypeId && t.Name.ToLower() == name.ToLower()))
+            ModelState.AddModelError(nameof(model.Name), "An emergency type with this name already exists.");
+
+        if (!model.IsActive && type.IsActive
+            && !await _db.EmergencyTypes.AnyAsync(t => t.IsActive && t.EmergencyTypeId != type.EmergencyTypeId))
+            ModelState.AddModelError(nameof(model.IsActive),
+                "At least one emergency type must stay active, otherwise nobody can submit a report.");
+
+        if (!ModelState.IsValid) return View("TypeForm", model);
+
+        var changes = new List<string>();
+        if (type.Name != name) { changes.Add($"Name: '{type.Name}' -> '{name}'"); type.Name = name; }
+        if (type.IsActive != model.IsActive)
+        {
+            changes.Add(model.IsActive ? "Reactivated" : "Deactivated");
+            type.IsActive = model.IsActive;
+        }
+
+        if (changes.Count == 0)
+        {
+            TempData["Flash"] = "No changes were made.";
+            return RedirectToAction(nameof(EmergencyTypes));
+        }
+
+        _db.AuditLogs.Add(new AuditLog
+        {
+            UserId = CurrentUserId(),
+            Action = "EmergencyTypeUpdated",
+            EntityName = nameof(EmergencyType),
+            EntityId = type.EmergencyTypeId.ToString(),
+            Details = $"{type.Name}: {string.Join("; ", changes)}"
+        });
+
+        try
+        {
+            await _db.SaveChangesAsync();
+            TempData["Flash"] = "Emergency type saved.";
+            return RedirectToAction(nameof(EmergencyTypes));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to update emergency type {Id}", type.EmergencyTypeId);
+            ModelState.AddModelError(string.Empty, "Could not save the changes. Please try again.");
+            return View("TypeForm", model);
+        }
+    }
+
+    
+    private async Task SyncIdentitySequenceAsync(string table, string column)
+    {
+        var sql = $"SELECT setval(pg_get_serial_sequence('\"{table}\"', '{column}'), " +
+                  $"(SELECT COALESCE(MAX(\"{column}\"), 1) FROM \"{table}\"))";
+        await _db.Database.ExecuteSqlRawAsync(sql);
+    }
 }

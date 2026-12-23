@@ -1,0 +1,52 @@
+@model Responde.Models.EmergencyTypeFormViewModel
+@{
+    var isEdit = Model.EmergencyTypeId.HasValue;
+    ViewData["Title"] = isEdit ? "Edit emergency type" : "Add emergency type";
+    ViewData["Subtitle"] = isEdit ? Model.Name : "Create a new option for the report form";
+    ViewData["ActiveNav"] = "types";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<a class="back-link" asp-controller="Admin" asp-action="EmergencyTypes">← Back to emergency types</a>
+
+<section class="form-card">
+    <form asp-controller="Admin" asp-action="@(isEdit ? "EditType" : "CreateType")" method="post">
+        @if (isEdit)
+        {
+            <input type="hidden" asp-for="EmergencyTypeId" />
+        }
+
+        <div asp-validation-summary="ModelOnly" class="form-alert"></div>
+
+        <div class="field">
+            <label asp-for="Name" class="field__label">Name <span class="req">*</span></label>
+            <input asp-for="Name" class="input" autocomplete="off" placeholder="e.g. Fire" />
+            <span asp-validation-for="Name" class="field__error"></span>
+        </div>
+
+        @if (isEdit)
+        {
+            <div class="field">
+                <label class="check">
+                    <input asp-for="IsActive" type="checkbox" />
+                    <span>Active (shown in the public report form)</span>
+                </label>
+                <span class="form-hint">Inactive types disappear from the dropdown, but reports that already use them keep them.</span>
+                <span asp-validation-for="IsActive" class="field__error"></span>
+            </div>
+        }
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-teal">@(isEdit ? "Save changes" : "Add type")</button>
+            <a class="btn btn-outline" asp-controller="Admin" asp-action="EmergencyTypes">Cancel</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+}

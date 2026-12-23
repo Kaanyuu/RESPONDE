@@ -1,0 +1,57 @@
+@model Responde.Models.AdminTypesViewModel
+@{
+    ViewData["Title"] = "Emergency types";
+    ViewData["Subtitle"] = "Options in the public report form";
+    ViewData["ActiveNav"] = "types";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="flash flash--ok" role="status">@flash</div>
+}
+
+<div class="users-toolbar">
+    <p class="toolbar-note">Active types appear in the "Type of emergency" dropdown. Types can't be deleted because reports use them, but you can deactivate one.</p>
+    <a class="btn btn-teal" asp-controller="Admin" asp-action="CreateType">+ Add type</a>
+</div>
+
+<div class="table-wrap">
+    <table class="audit-table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Status</th>
+                <th>Reports</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Types.Count == 0)
+            {
+                <tr><td colspan="4" class="audit-empty">No emergency types yet.</td></tr>
+            }
+            @foreach (var t in Model.Types)
+            {
+                <tr>
+                    <td><strong>@t.Name</strong></td>
+                    <td>
+                        @if (t.IsActive)
+                        {
+                            <span class="badge badge-active">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-neutral">Inactive</span>
+                        }
+                    </td>
+                    <td>@t.ReportCount</td>
+                    <td class="nowrap"><a asp-controller="Admin" asp-action="EditType" asp-route-id="@t.EmergencyTypeId">Edit</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

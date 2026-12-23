@@ -52,16 +52,22 @@ public static class AuditFormat
         "UserDeactivated" => "User deactivated",
         "UserReactivated" => "User reactivated",
         "PasswordReset" => "Password reset",
+        "TeamCreated" => "Team created",
+        "TeamUpdated" => "Team updated",
+        "EmergencyTypeCreated" => "Emergency type created",
+        "EmergencyTypeUpdated" => "Emergency type updated",
         "SignedIn" => "Signed in",
         "SignedOut" => "Signed out",
         "SignInFailed" => "Sign-in failed",
+
         _ => System.Text.RegularExpressions.Regex.Replace(action, "(?<=[a-z])(?=[A-Z])", " ")
     };
 
     public static string ActionBadge(string action) => action switch
     {
         "SignInFailed" or "UserDeactivated" => "badge-critical",
-        "UserCreated" or "UserUpdated" or "UserReactivated" or "PasswordReset" => "badge-warning",
+        "UserCreated" or "UserUpdated" or "UserReactivated" or "PasswordReset"
+            or "TeamCreated" or "TeamUpdated" or "EmergencyTypeCreated" or "EmergencyTypeUpdated" => "badge-warning",
         "ReportResolved" => "badge-active",
         "ReportEdited" => "badge-warning",
         "SignedIn" or "SignedOut" => "badge-neutral",
@@ -156,4 +162,75 @@ public class EditUserViewModel : StaffFormBase
     public string? Email { get; set; }
     public bool IsSelf { get; set; }
     public bool IsDeactivated { get; set; }
+}
+
+
+// ---------------------------------------------------------------------
+//  Rescue teams (admin)
+// ---------------------------------------------------------------------
+public class TeamRowViewModel
+{
+    public int TeamId { get; set; }
+    public string TeamName { get; set; } = string.Empty;
+    public string? TeamDescription { get; set; }
+    public TeamAvailability Availability { get; set; }
+    public int MemberCount { get; set; }
+    public int OpenAssignments { get; set; }
+}
+
+public class AdminTeamsViewModel
+{
+    public List<TeamRowViewModel> Teams { get; set; } = new();
+}
+
+public record MemberLine(Guid UserId, string FullName);
+
+public class TeamFormViewModel
+{
+    public int? TeamId { get; set; }  
+
+    [Required(ErrorMessage = "Please enter the team name.")]
+    [StringLength(100, ErrorMessage = "Name must be 100 characters or fewer.")]
+    [Display(Name = "Team name")]
+    public string TeamName { get; set; } = string.Empty;
+
+    [StringLength(255, ErrorMessage = "Description must be 255 characters or fewer.")]
+    [Display(Name = "Description")]
+    public string? TeamDescription { get; set; }
+
+    public TeamAvailability? Availability { get; set; }
+
+    [ValidateNever] public List<MemberLine> Members { get; set; } = new();
+    [ValidateNever] public int OpenAssignments { get; set; }
+
+    public bool AvailabilityLocked => OpenAssignments > 0;
+}
+
+// ---------------------------------------------------------------------
+//  Emergency types (admin)
+// ---------------------------------------------------------------------
+public class EmergencyTypeRowViewModel
+{
+    public int EmergencyTypeId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public bool IsActive { get; set; }
+    public int ReportCount { get; set; }
+}
+
+public class AdminTypesViewModel
+{
+    public List<EmergencyTypeRowViewModel> Types { get; set; } = new();
+}
+
+public class EmergencyTypeFormViewModel
+{
+    public int? EmergencyTypeId { get; set; } 
+
+    [Required(ErrorMessage = "Please enter the name.")]
+    [StringLength(50, ErrorMessage = "Name must be 50 characters or fewer.")]
+    [Display(Name = "Name")]
+    public string Name { get; set; } = string.Empty;
+
+    [Display(Name = "Active")]
+    public bool IsActive { get; set; } = true;
 }

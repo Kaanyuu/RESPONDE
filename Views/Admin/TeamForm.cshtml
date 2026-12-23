@@ -1,0 +1,104 @@
+@model Responde.Models.TeamFormViewModel
+@{
+    var isEdit = Model.TeamId.HasValue;
+    ViewData["Title"] = isEdit ? "Edit team" : "Add team";
+    ViewData["Subtitle"] = isEdit ? Model.TeamName : "Create a rescue team";
+    ViewData["ActiveNav"] = "teams";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="flash flash--ok" role="status">@flash</div>
+}
+
+<a class="back-link" asp-controller="Admin" asp-action="Teams">← Back to rescue teams</a>
+
+<div class="admin-stack">
+
+    <section class="form-card">
+        <form asp-controller="Admin" asp-action="@(isEdit ? "EditTeam" : "CreateTeam")" method="post">
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="TeamId" />
+            }
+
+            <div asp-validation-summary="ModelOnly" class="form-alert"></div>
+
+            <div class="field">
+                <label asp-for="TeamName" class="field__label">Team name <span class="req">*</span></label>
+                <input asp-for="TeamName" class="input" autocomplete="off" />
+                <span asp-validation-for="TeamName" class="field__error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="TeamDescription" class="field__label">Description</label>
+                <textarea asp-for="TeamDescription" class="input" rows="3"
+                          placeholder="What the team does and what equipment it has, e.g. Water rescue: inflatable boat, life vests"></textarea>
+                <span class="form-hint">Dispatchers see this when choosing which team to assign.</span>
+                <span asp-validation-for="TeamDescription" class="field__error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Availability" class="field__label">Availability</label>
+                @if (Model.AvailabilityLocked)
+                {
+                    <input type="hidden" asp-for="Availability" />
+                    <input class="input" value="Busy" disabled />
+                    <span class="form-hint">
+                        This team has @Model.OpenAssignments open @(Model.OpenAssignments == 1 ? "ticket" : "tickets"), so it stays Busy.
+                        It becomes available again automatically when the team finishes.
+                    </span>
+                }
+                else
+                {
+                    <select asp-for="Availability" class="input">
+                        <option value="Available">Available</option>
+                        <option value="Offline">Offline</option>
+                    </select>
+                    <span asp-validation-for="Availability" class="field__error"></span>
+                    <span class="form-hint">Offline teams can't be assigned to tickets.</span>
+                    @if (Model.Availability == TeamAvailability.Busy)
+                    {
+                        <span class="form-hint">
+                            This team is marked Busy but has no open tickets. Saving will set it to Available, unless you choose Offline.
+                        </span>
+                    }
+                }
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-teal">@(isEdit ? "Save changes" : "Create team")</button>
+                <a class="btn btn-outline" asp-controller="Admin" asp-action="Teams">Cancel</a>
+            </div>
+        </form>
+    </section>
+
+    @if (isEdit)
+    {
+        <section class="form-card">
+            <div class="form-card__head"><h2>Members</h2></div>
+            @if (Model.Members.Count == 0)
+            {
+                <p class="form-hint">No members yet. Add a responder from the Users page and choose this team.</p>
+            }
+            else
+            {
+                <ul class="members-list">
+                    @foreach (var m in Model.Members)
+                    {
+                        <li><a asp-controller="Admin" asp-action="EditUser" asp-route-id="@m.UserId">@m.FullName</a></li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+}

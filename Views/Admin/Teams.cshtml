@@ -1,0 +1,60 @@
+@model Responde.Models.AdminTeamsViewModel
+@{
+    ViewData["Title"] = "Rescue teams";
+    ViewData["Subtitle"] = "Team profiles and availability";
+    ViewData["ActiveNav"] = "teams";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="flash flash--ok" role="status">@flash</div>
+}
+@if (TempData["FlashError"] is string flashError)
+{
+    <div class="flash flash--err" role="alert">@flashError</div>
+}
+
+<div class="users-toolbar">
+    <p class="toolbar-note">Dispatchers can only assign teams that are <strong>Available</strong>. Mark a team <strong>Offline</strong> to take it out of rotation.</p>
+    <a class="btn btn-teal" asp-controller="Admin" asp-action="CreateTeam">+ Add team</a>
+</div>
+
+<div class="table-wrap">
+    <table class="audit-table">
+        <thead>
+            <tr>
+                <th>Team</th>
+                <th>Availability</th>
+                <th>Members</th>
+                <th>Open tickets</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Teams.Count == 0)
+            {
+                <tr><td colspan="5" class="audit-empty">No rescue teams yet.</td></tr>
+            }
+            @foreach (var t in Model.Teams)
+            {
+                <tr>
+                    <td>
+                        <strong>@t.TeamName</strong>
+                        @if (!string.IsNullOrWhiteSpace(t.TeamDescription))
+                        {
+                            <span class="audit-role">@t.TeamDescription</span>
+                        }
+                    </td>
+                    <td><span class="badge @IncidentFormat.TeamBadge(t.Availability)">@IncidentFormat.TeamLabel(t.Availability)</span></td>
+                    <td>@t.MemberCount</td>
+                    <td>@t.OpenAssignments</td>
+                    <td class="nowrap"><a asp-controller="Admin" asp-action="EditTeam" asp-route-id="@t.TeamId">Edit</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
