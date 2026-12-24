@@ -16,6 +16,7 @@ Version 1 focuses on **flood** incidents (the Emergency Type dropdown also inclu
 | Database | Supabase (hosted PostgreSQL) |
 | ORM | Entity Framework Core + Npgsql (code-first migrations) |
 | Auth | ASP.NET Identity |
+| Tests | xUnit (unit tests in `tests/Responde.Tests`) |
 
 ---
 
@@ -49,7 +50,7 @@ cd RESPONDE
 
 The database password must **never** be committed to Git. We keep it in .NET user-secrets, which are stored on your own machine only.
 
-Run these commands from the folder that contains `RESPONDE.csproj`:
+Run these commands from the folder that contains `Responde.csproj`:
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=<POOLER_HOST>;Port=5432;Database=postgres;Username=postgres.<PROJECT_REF>;Password=<DB_PASSWORD>;SSL Mode=Require;Trust Server Certificate=true"
@@ -65,9 +66,11 @@ Notes:
 ### 5. Build and run
 
 ```bash
-dotnet build
+dotnet build Responde.csproj
 dotnet run
 ```
+
+> The repo folder contains both the web project (`Responde.csproj`) and the solution file, so a bare `dotnet build` stops with *"more than one project or solution file"*. Always name the project, as above.
 
 Open the URL printed in the terminal (for example `https://localhost:xxxx`).
 
@@ -88,8 +91,78 @@ RESPONDE/
 │   └── Entities.cs          # database entities
 ├── Views/
 ├── wwwroot/                 # css, js, static files
+├── tests/
+│   └── Responde.Tests/      # Unit tests
+├── Responde.csproj          # the web project
+├── RESPONDE.slnx            # solution: web project + test project (.sln if created in that format)
 └── Program.cs
 ```
+
+---
+
+## Testing
+
+We use **xUnit** for unit tests. They run without the database, the network or the web server, so they are fast and safe to run at any time.
+
+### Run the tests
+
+From the repo folder (`RESPONDE/`):
+
+```bash
+dotnet test tests/Responde.Tests
+```
+
+You should see a summary like `Passed! - Failed: 0, Passed: <n>`. Useful variations:
+
+```bash
+# run only one test class
+dotnet test tests/Responde.Tests --filter "FullyQualifiedName~ReportFormViewModelTests"
+
+# run the tests whose name contains a word
+dotnet test tests/Responde.Tests --filter "FullyQualifiedName~Phone"
+
+# show every test name and its result
+dotnet test tests/Responde.Tests --logger "console;verbosity=detailed"
+
+# run everything in the solution (use the solution file you have)
+dotnet test RESPONDE.slnx
+```
+
+In **Visual Studio**, open the solution file and use *Test → Test Explorer*. In **VS Code**, the C# Dev Kit's Testing panel lists and runs them too.
+
+### How the tests are organised
+
+The test folders mirror the web project, with **one test file per production file**:
+
+```
+tests/Responde.Tests/
+├── Responde.Tests.csproj
+├── TestHelpers/
+│   └── ValidationHelper.cs                 # runs the [Required]/[StringLength]/... rules on a model
+├── Models/                                 # mirrors /Models
+│   ├── ReportFormViewModelTests.cs         # report form + dispatcher edit form (phone format, lengths)
+│   ├── LoginViewModelTests.cs
+│   ├── TrackReportViewModelTests.cs        # public status wording, progress steps, Philippine time
+│   ├── IncidentsBoardViewModelTests.cs     # "ready to resolve", "can assign", labels, "5 min ago"
+│   ├── OverviewViewModelTests.cs           # the text on the four Overview cards
+│   ├── ResponderViewModelsTests.cs         # next-step button for each status
+│   ├── TeamsViewModelTests.cs
+│   └── AdminViewModelsTests.cs             # deactivated check, audit labels, paging, user/team/type forms
+└── Controllers/                            # tests for controller helper methods (added next)
+```
+
+### Writing a new test
+
+- Put it in the folder that mirrors the file you are testing, in `<Thing>Tests.cs`, with the namespace `Responde.Tests.<Folder>`.
+- Use `[Fact]` for a single case, and `[Theory]` with `[InlineData(...)]` when one check should run on many inputs (for example valid and invalid phone numbers).
+- Name tests like sentences, such as `MissingLocation_IsRejected`, so a failure tells you what broke without opening the code.
+- When you change a business rule (a status transition, a validation limit, a label), **update or add the matching test in the same pull request**.
+
+### Isolating Two Projects
+
+- `Responde.csproj` has a `<Compile Remove="tests/**" />` block so the web project never compiles the test files. **Don't remove it.**
+- The test project references the web project. If you add test packages (for example a mocking library), pin them to a **10.0.x** version, like the EF packages.
+- Never commit `tests/**/bin` or `tests/**/obj`. If they show up in `git status`, check `.gitignore`.
 
 ---
 
@@ -120,7 +193,7 @@ RESPONDE/
 2. After pulling, if you see new files in `Migrations/`, check with the group before running `dotnet ef database update`. Since we share one database, the first person to run it updates it for everyone, so someone may already have done it.
 3. If you change entities or `AppDbContext.cs`:
    ```bash
-   dotnet build
+   dotnet build Responde.csproj
    dotnet ef migrations add <DescriptiveName>
    dotnet ef database update
    ```
@@ -143,6 +216,7 @@ Either insert a row in the Supabase Table Editor (quick, for testing) or add it 
   git checkout -b feature/your-feature
   ```
 - Commit small and often, with clear messages.
+- **Before opening a Pull Request, run `dotnet build Responde.csproj` and `dotnet test tests/Responde.Tests`.** Both must pass.
 - Push your branch and open a Pull Request. At least one teammate reviews and merges it.
 - Pull `main` before you start work each day to avoid conflicts.
 
@@ -162,13 +236,16 @@ Work in your own controller and view folders as much as possible.
 
 | Problem | Likely cause and fix |
 |---|---|
-| `Unable to create a DbContext` / key errors | Run `dotnet build` first and read the build errors. Make sure you pulled the latest `Models` and `Data`. |
+| `MSB1011: more than one project or solution file` | Name the project: `dotnet build Responde.csproj`, `dotnet test tests/Responde.Tests` |
+| `Unable to create a DbContext` / key errors | Run `dotnet build Responde.csproj` first and read the build errors. Make sure you pulled the latest `Models` and `Data`. |
 | Connection timeout or "no route to host" | You are using the Direct connection string. Switch to the **Session pooler** string. |
 | `password authentication failed` | Wrong password, or the username isn't in the `postgres.<PROJECT_REF>` format. |
 | `ConnectionStrings:DefaultConnection` is null | You didn't run `user-secrets set` from the `.csproj` folder, or you're not running in the Development environment. Check with `dotnet user-secrets list`. |
 | Package or EF version conflicts | All EF Core and Npgsql packages and the `dotnet-ef` tool must be on the same major version (10.x). Check with `dotnet list package`. |
 | Namespace errors (`Responde` vs `RESPONDE`) | Namespaces are case-sensitive. Match the casing used in the existing files such as `ErrorViewModel.cs`. |
 | "Tools version is older than runtime" warning | Harmless. Update with `dotnet tool update --global dotnet-ef --version 10.0.15` if you want to clear it. |
+| Tests fail to build with "type or namespace not found" | Check that `Responde.Tests.csproj` references `Responde.csproj`, and that the `<Compile Remove="tests/**" />` block is still in `Responde.csproj`. |
+| A test fails right after you changed a rule | Either the code or the test is out of date. Decide which one is right, and fix that one. |
 
 ---
 
